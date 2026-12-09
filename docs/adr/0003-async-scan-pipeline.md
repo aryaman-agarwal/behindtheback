@@ -1,0 +1,3 @@
+# Scans run as async jobs on Vercel Workflow, with the client polling
+
+A Scan runs as a durable Vercel Workflow with four steps: Read, Solve, Narrate and Render. After each step, its progress is written to Upstash Redis, and the phone polls that progress to drive the fill-up animation. We chose this over a single streaming request. A streaming request would be simpler, but it fails if the phone locks or loses signal mid-Scan, and it has no step-level retries. The cost is a dependency on Vercel Workflow and Upstash. Raw photos wait in a private Vercel Blob path and are deleted when the job ends, with an hourly sweep for crashed jobs. Reveals (JSON in Redis) and Share Card PNGs (in Blob) are kept forever, because links in posts must keep working.
