@@ -1,9 +1,34 @@
-export default function Home() {
+import Link from "next/link";
+import { showcaseIds, showcaseReveal } from "@/showcase";
+import { formatPercent } from "@/scan/format";
+
+export default async function Home() {
+  const reveals = (await Promise.all(showcaseIds.map(showcaseReveal))).filter((r) => r !== null);
   return (
-    <main className="flex flex-1 flex-col items-center justify-center gap-4 p-8 text-center">
-      <h1 className="text-4xl font-black tracking-tight">IT&apos;S ONLY…</h1>
-      <p className="max-w-sm text-zinc-500">
-        Scan a food label and see what it&apos;s really made of. Coming soon.
+    <main className="home">
+      <header className="reveal-header">
+        <p className="brand">Behind the Back</p>
+        <h1 className="headline">It&apos;s only…</h1>
+        <p className="summary">What packaged food is really made of, by estimated share of weight.</p>
+      </header>
+      <ul className="home-grid">
+        {reveals.map((r) => {
+          const top = r.breakdown.layers[0];
+          return (
+            <li key={r.id}>
+              <Link href={`/r/${r.id}`} className="home-card">
+                <span className="home-card-kind">{r.product.kind}</span>
+                <span className="home-card-top">
+                  {formatPercent(top.percent)} {top.label.toLowerCase()}
+                </span>
+                <span className="home-card-name">{r.product.name}</span>
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+      <p className="muted small" style={{ textAlign: "center" }}>
+        Scanning your own labels is coming soon.
       </p>
     </main>
   );

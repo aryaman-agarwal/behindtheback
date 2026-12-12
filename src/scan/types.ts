@@ -103,7 +103,23 @@ export type EstimatedIngredient = {
   reasons: string[];
 };
 
-export type Layer = { label: string; percent: number; ingredientNames: string[] };
+/** What a Layer looks like it's made of, so the container can be drawn (and later textured) to match. */
+export type Material =
+  | "oil"
+  | "water"
+  | "sugar"
+  | "salt"
+  | "starch"
+  | "protein"
+  | "fibre"
+  | "cocoa"
+  | "dairy"
+  | "nut"
+  | "mineral"
+  | "additive"
+  | "mixed";
+
+export type Layer = { label: string; percent: number; ingredientNames: string[]; material: Material };
 
 export type NutrientProfile = {
   per100g: Required<Omit<Composition, "water">> & { energyKcal: number };

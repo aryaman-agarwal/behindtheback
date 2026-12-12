@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { processScan } from "./process-scan";
 import type { LabelReading, ReadResult, Reveal, ScanDeps, ScanPhotos, ScanProgress } from "./types";
-import { cokeZero, nutella, pringles, referenceSet, type Fixture } from "./__fixtures__/reference-set";
+import { cokeZero, nutella, pringles, referenceSet, type Fixture } from "@/showcase/catalog";
 
 const photos: ScanPhotos = { ingredients: "scan-1/ingredients.jpg", nutrition: "scan-1/nutrition.jpg", front: "scan-1/front.jpg" };
 
@@ -123,6 +123,11 @@ describe("processScan: Familiar Comparisons", () => {
     expect(whole.energy.thing).toMatch(/banana/);
     expect(serving.fat.amount).toBeCloseTo(9, 1);
     expect(serving.salt.thing).toMatch(/teaspoon/);
+  });
+
+  it("tags each layer with what it looks like", async () => {
+    const { reveal } = await revealFor(pringles);
+    expect(reveal.breakdown.layers.map((l) => l.material)).toEqual(["starch", "oil", "starch", "starch", "starch", "mixed"]);
   });
 
   it("uses the label's nutrients as given", async () => {

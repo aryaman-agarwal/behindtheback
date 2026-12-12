@@ -1,10 +1,13 @@
+import { formatPercent } from "./format";
 import { familiarComparisons, nutrientProfile, round, targetsFromPanel } from "./nutrition";
 import { solveShares, type FitNutrient, type SolveResult, type Targets } from "./solver";
 import type {
   Confidence,
   EstimatedIngredient,
+  Composition,
   LabelReading,
   Layer,
+  Material,
   NarrationFacts,
   NutrientProfile,
   Reveal,
@@ -152,11 +155,15 @@ function ingredientLayers(reading: LabelReading, ingredients: EstimatedIngredien
     if (!reading.ingredients[i].inAnyOrder && own.length < MAX_OWN_LAYERS) own.push(ing);
     else rest.push(ing);
   });
-  const layers: Layer[] = own.map((ing) => ({ label: ing.name, percent: ing.percent, ingredientNames: [ing.name] }));
+  const materialOf = (name: string) => {
+    const source = reading.ingredients.find((i) => i.name === name)!;
+    return materialFor(source.name, source.reference);
+  };
+  const layers: Layer[] = own.map((ing) => ({ label: ing.name, percent: ing.percent, ingredientNames: [ing.name], material: materialOf(ing.name) }));
   if (rest.length) {
     const names = rest.map((r) => r.name);
     const label = names.length === 1 ? names[0] : names.length === 2 ? `${names[0]} & ${names[1].toLowerCase()}` : `${names[0]}, ${names[1].toLowerCase()} + more`;
-    layers.push({ label, percent: round(rest.reduce((s, r) => s + r.percent, 0), 2), ingredientNames: names });
+    layers.push({ label, percent: round(rest.reduce((s, r) => s + r.percent, 0), 2), ingredientNames: names, material: "mixed" });
   }
   return layers;
 }
@@ -189,7 +196,32 @@ function compositionLayers(reading: LabelReading, nutrients: NutrientProfile): L
   });
   const values = roundToHundred([water, ...kept.map(([, v]) => v), minerals], 2);
   const labels = ["Water", ...kept.map(([l]) => l), "Minerals & more"];
-  return labels.map((label, i) => ({ label, percent: values[i], ingredientNames: [] }));
+  const materials: Record<string, Material> = {
+    Water: "water",
+    Sugars: "sugar",
+    "Starch & carbs": "starch",
+    Fat: "oil",
+    Protein: "protein",
+    Fibre: "fibre",
+    "Minerals & more": "mineral",
+  };
+  return labels.map((label, i) => ({ label, percent: values[i], ingredientNames: [], material: materials[label] }));
+}
+
+/** Guess what an ingredient looks like from its name and composition. */
+export function materialFor(name: string, ref: Composition): Material {
+  const n = name.toLowerCase();
+  if (/cocoa|chocolate/.test(n)) return "cocoa";
+  if (/nut|almond|peanut|cashew|pistachio/.test(n)) return "nut";
+  if (/milk|cream|butter|cheese|yog/.test(n) && (ref.fat ?? 0) < 80) return "dairy";
+  if ((ref.fat ?? 0) >= 80) return "oil";
+  if ((ref.salt ?? 0) >= 80) return "salt";
+  if ((ref.sugars ?? 0) >= 80) return "sugar";
+  if ((ref.water ?? 0) >= 80) return "water";
+  if ((ref.protein ?? 0) >= 30) return "protein";
+  if ((ref.fibre ?? 0) >= 25) return "fibre";
+  if ((ref.carbs ?? 0) >= 50) return "starch";
+  return "additive";
 }
 
 function twinFor(reading: LabelReading, ingredients: EstimatedIngredient[]): Reveal["twin"] {
@@ -209,10 +241,6 @@ export function templateSummary(facts: NarrationFacts): string {
     text += ` The ${facts.twin.promisedIngredient.toLowerCase()} on the front? ${formatPercent(facts.twin.promisedPercent)}.`;
   }
   return text;
-}
-
-export function formatPercent(p: number): string {
-  return p >= 1 ? `${Math.round(p)}%` : `${round(p, 1)}%`;
 }
 
 /** Round to `dp` decimals while keeping the total at exactly 100 (largest remainder). */

@@ -1,4 +1,4 @@
-import type { LabelReading } from "../types";
+import type { LabelReading } from "@/scan/types";
 
 /**
  * Showcase fixtures. `reading` is what the Label Reader returns for the product's photos: the label as printed,
