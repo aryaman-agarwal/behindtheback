@@ -19,11 +19,11 @@ One band of the container in a Reveal: a single ingredient, or a group of small 
 _Avoid_: Band, slice, segment
 
 **Nutrient Profile**:
-The nutrition values a Product's label declares, such as sugar, salt, fat and energy. Unlike the Ingredient Breakdown, it is exact, not estimated.
+The nutrition values for a Product, such as sugar, salt, fat and energy, taken from its label. If no nutrition panel was photographed, they are estimated from the Ingredient Breakdown and marked as estimated.
 _Avoid_: Nutrition facts, macros
 
 **Familiar Comparison**:
-A Nutrient Profile value put into everyday terms, such as teaspoons of salt or minutes of walking.
+A Nutrient Profile value put into everyday terms: kitchen units (teaspoons of sugar or salt, tablespoons of oil) or whole foods (bananas' worth of energy). Never exercise.
 _Avoid_: Equivalent, metaphor, sugar cubes
 
 **Estimate**:
