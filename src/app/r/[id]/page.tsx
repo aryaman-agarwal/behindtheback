@@ -7,6 +7,7 @@ import { showcaseIds } from "@/showcase";
 import { ContainerVisual } from "@/reveal/container-visual";
 import { RevealCarousel } from "@/reveal/reveal-carousel";
 import { Comparisons } from "@/reveal/comparisons";
+import { ShareCardActions } from "@/reveal/share-card-actions";
 import { ShareButton } from "@/reveal/share-button";
 import { formatPercent } from "@/scan/format";
 import type { Confidence, Reveal } from "@/scan/types";
@@ -107,6 +108,7 @@ async function RevealView({ params }: { params: PageProps<"/r/[id]">["params"] }
         </div>
       </details>
 
+      <ShareCardActions id={reveal.id} title={`It's only ${product.kind}`} />
       <div className="actions">
         <ShareButton title={`It's only ${product.kind}`} text={reveal.summary.text} />
         <Link href="/scan" className="button">

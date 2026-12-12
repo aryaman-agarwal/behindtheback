@@ -1,14 +1,15 @@
 import { put } from "@vercel/blob";
-import { Redis } from "@upstash/redis";
+import { cookies } from "next/headers";
 import { start } from "workflow/api";
 import { stripJpegMetadata } from "@/scan/jpeg";
 import { queuedStatus } from "@/scan/scan-status";
-import { writeStatus } from "@/scan/stores";
+import { claimScan, scanGate } from "@/scan/limits";
+import { redisCounters, writeStatus } from "@/scan/stores";
 import type { ScanPhotos } from "@/scan/types";
 import { scanWorkflow } from "@/workflows/scan";
 
 const MAX_PHOTO_BYTES = 3 * 1024 * 1024;
-const SCANS_PER_IP_PER_DAY = 30;
+const DEVICE_COOKIE = "btb_device";
 const PHOTO_FIELDS = ["ingredients", "nutrition", "front"] as const;
 
 /** Start a Scan: takes the resized photos, stores them privately, and kicks off the pipeline. */
@@ -27,9 +28,9 @@ export async function POST(request: Request) {
   }
   if (!photos.ingredients) return error(400, "A photo of the ingredients list is required.");
 
-  if (!(await withinDailyLimit(request))) {
-    return error(429, "You've scanned a lot today. Come back tomorrow for more.");
-  }
+  const { ip, device } = await requester(request);
+  const gate = await claimScan(redisCounters(), ip, device);
+  if (!gate.open) return Response.json({ error: gate.message, limited: true }, { status: 429 });
 
   const scanId = newScanId();
   const refs: Partial<ScanPhotos> = {};
@@ -45,17 +46,27 @@ export async function POST(request: Request) {
   );
   await writeStatus(scanId, queuedStatus());
   await start(scanWorkflow, [scanId, refs as ScanPhotos]);
+  console.log(JSON.stringify({ event: "scan_started", scanId, photos: Object.keys(photos) }));
   return Response.json({ scanId }, { status: 202 });
 }
 
-/** A first guardrail until slice 8 adds per-device limits and the spend cap. */
-async function withinDailyLimit(request: Request): Promise<boolean> {
+/** Who's asking: the client IP and a long-lived, anonymous device cookie. */
+async function requester(request: Request) {
   const ip = request.headers.get("x-real-ip") ?? request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
-  const key = `limit:ip:${ip}:${new Date().toISOString().slice(0, 10)}`;
-  const redis = Redis.fromEnv();
-  const count = await redis.incr(key);
-  if (count === 1) await redis.expire(key, 60 * 60 * 26);
-  return count <= SCANS_PER_IP_PER_DAY;
+  const jar = await cookies();
+  let device = jar.get(DEVICE_COOKIE)?.value;
+  if (!device || !/^[A-Za-z0-9_-]{16,32}$/.test(device)) {
+    device = newScanId();
+    jar.set(DEVICE_COOKIE, device, { httpOnly: true, secure: true, sameSite: "lax", maxAge: 60 * 60 * 24 * 400, path: "/" });
+  }
+  return { ip, device };
+}
+
+/** Is Scanning open for this device today? Checked before any photos are taken. */
+export async function GET(request: Request) {
+  const { ip, device } = await requester(request);
+  const gate = await scanGate(redisCounters(), ip, device);
+  return Response.json(gate, { headers: { "Cache-Control": "no-store" } });
 }
 
 function newScanId(): string {

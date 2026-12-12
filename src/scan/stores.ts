@@ -2,6 +2,7 @@ import { Redis } from "@upstash/redis";
 import { del, get } from "@vercel/blob";
 import { revealKey } from "@/reveal/reveal-key";
 import { scanStatusKey, type ScanStatus } from "./scan-status";
+import type { Counters } from "./limits";
 import type { PhotoRef, PhotoStore, RevealStore } from "./types";
 
 const STATUS_TTL_SECONDS = 60 * 60 * 24;
@@ -33,3 +34,11 @@ export async function writeStatus(scanId: string, status: ScanStatus, redis = Re
 export async function readStatus(scanId: string, redis = Redis.fromEnv()): Promise<ScanStatus | null> {
   return redis.get<ScanStatus>(scanStatusKey(scanId));
 }
+
+export const redisCounters = (redis = Redis.fromEnv()): Counters => ({
+  get: async (key) => Number((await redis.get<number>(key)) ?? 0),
+  incr: async (key, ttlSeconds) => {
+    const [count] = await redis.pipeline().incr(key).expire(key, ttlSeconds, "NX").exec<[number, number]>();
+    return count;
+  },
+});

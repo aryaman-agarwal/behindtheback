@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ContainerVisual } from "@/reveal/container-visual";
 import type { ScanStatus } from "@/scan/scan-status";
@@ -30,7 +31,8 @@ type Phase =
   | { name: "capture"; step: number }
   | { name: "sending" }
   | { name: "running"; scanId: string; status: ScanStatus }
-  | { name: "problem"; message: string };
+  | { name: "problem"; message: string }
+  | { name: "closed"; message: string };
 
 export function ScanFlow() {
   const router = useRouter();
@@ -38,7 +40,16 @@ export function ScanFlow() {
   const [photos, setPhotos] = useState<Partial<Record<Kind, { blob: Blob; url: string }>>>({});
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const inputRef = useRef<HTMLInputElement>(null);
+
+  // Check today's limits before any photos are taken.
+  useEffect(() => {
+    fetch("/api/scans", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : { open: true }))
+      .then((gate: { open: boolean; message?: string }) => {
+        if (!gate.open) setPhase({ name: "closed", message: gate.message ?? "Scanning is closed for today." });
+      })
+      .catch(() => {});
+  }, []);
 
   // Poll the Scan's progress until it ends.
   const scanId = phase.name === "running" ? phase.scanId : null;
@@ -106,6 +117,10 @@ export function ScanFlow() {
     try {
       const response = await fetch("/api/scans", { method: "POST", body: form });
       const body = await response.json().catch(() => ({}));
+      if (body.limited) {
+        setPhase({ name: "closed", message: body.error });
+        return;
+      }
       if (!response.ok) throw new Error(body.error ?? "Couldn't start the scan.");
       setPhase({ name: "running", scanId: body.scanId, status: { state: "queued", layers: [] } });
     } catch (e) {
@@ -129,6 +144,18 @@ export function ScanFlow() {
         <p role="status" className="scan-status">
           {STATE_TEXT[status?.state ?? "queued"]}
         </p>
+      </section>
+    );
+  }
+
+  if (phase.name === "closed") {
+    return (
+      <section className="scan-problem">
+        <h1 className="headline">Come back tomorrow</h1>
+        <p className="summary">{phase.message}</p>
+        <Link href="/" className="button button-primary">
+          Browse the Showcase
+        </Link>
       </section>
     );
   }
@@ -172,7 +199,7 @@ export function ScanFlow() {
           <p className="muted">{shot.hint}</p>
           <label className={`button button-primary scan-take${busy ? " is-busy" : ""}`}>
             {busy ? "Preparing photo…" : photos[shot.kind] ? "Retake photo" : "Take photo"}
-            <input ref={inputRef} type="file" accept="image/*" capture="environment" onChange={onPick} disabled={busy} className="visually-hidden" />
+            <input type="file" accept="image/*" capture="environment" onChange={onPick} disabled={busy} className="visually-hidden" />
           </label>
           {shot.optional && (
             <button type="button" className="button" onClick={() => setPhase({ name: "capture", step: phase.step + 1 })}>
