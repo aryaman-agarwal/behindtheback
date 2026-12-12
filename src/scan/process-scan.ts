@@ -212,7 +212,7 @@ function compositionLayers(reading: LabelReading, nutrients: NutrientProfile): L
 /** Guess what an ingredient looks like from its name and composition. */
 export function materialFor(name: string, ref: Composition): Material {
   const n = name.toLowerCase();
-  if (/cocoa|chocolate/.test(n)) return "cocoa";
+  if (/cocoa|chocolate|caramel|coffee/.test(n)) return "cocoa";
   if (/nut|almond|peanut|cashew|pistachio/.test(n)) return "nut";
   if (/milk|cream|butter|cheese|yog/.test(n) && (ref.fat ?? 0) < 80) return "dairy";
   if ((ref.fat ?? 0) >= 80) return "oil";
