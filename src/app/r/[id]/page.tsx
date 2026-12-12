@@ -109,6 +109,9 @@ async function RevealView({ params }: { params: PageProps<"/r/[id]">["params"] }
 
       <div className="actions">
         <ShareButton title={`It's only ${product.kind}`} text={reveal.summary.text} />
+        <Link href="/scan" className="button">
+          Scan your own label
+        </Link>
         <Link href="/" className="button">
           See more products
         </Link>

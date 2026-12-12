@@ -2,8 +2,8 @@ import { cacheLife } from "next/cache";
 import { Redis } from "@upstash/redis";
 import { showcaseReveal } from "@/showcase";
 import type { Reveal } from "@/scan/types";
+import { revealKey } from "./reveal-key";
 
-export const revealKey = (id: string) => `reveal:${id}`;
 
 /** A Reveal by id: a Showcase Product, or a user's Scan from the Reveal Store. Reveals never change, so cache them for good. */
 export async function getReveal(id: string): Promise<Reveal | null> {

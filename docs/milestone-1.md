@@ -44,7 +44,7 @@ The slices are ordered so each one can be shown working before the next starts. 
 - **Done when:** photos from a real phone land in Blob at the right size with no EXIF.
 
 ### 7. Scan pipeline
-- `POST /api/scans` → returns `{ scanId, uploadUrls }`. Starting the Scan triggers the Vercel Workflow:
+- `POST /api/scans` takes the resized photos as form data (three photos stay under the 4.5 MB request limit), strips any remaining metadata, stores them in private Blob and returns `{ scanId }`. Starting the Scan triggers the Vercel Workflow:
   - **Read:** Gemini Pro with structured JSON output turns the photos into the solver's inputs, plus the Real Food Twin and product name. Translates if needed. If the photo is unreadable, it returns a retake reason.
   - **Solve:** the solver from slice 2.
   - **Narrate:** Gemini Flash writes the summary from the solved numbers. Falls back to a template.

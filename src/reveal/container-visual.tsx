@@ -56,11 +56,22 @@ function wrap(text: string, max = 20): string[] {
   return lines;
 }
 
-export function ContainerVisual({ id, layers, packaging, animate = true }: { id: string; layers: Layer[]; packaging: Packaging; animate?: boolean }) {
+type Props = {
+  id: string;
+  layers: Layer[];
+  packaging: Packaging;
+  animate?: boolean;
+  /** While a Scan is running: layers so far sit at the bottom, filling only their share of the container. */
+  partial?: boolean;
+};
+
+export function ContainerVisual({ id, layers, packaging, animate = true, partial = false }: Props) {
   const shape = shapeFor(packaging);
-  const heights = layerHeights(layers, shape.bottom - shape.top);
+  const full = shape.bottom - shape.top;
+  const used = partial ? Math.min(full, (layers.reduce((s, l) => s + l.percent, 0) / 100) * full) : full;
+  const heights = layerHeights(layers, used);
   const tops: number[] = [];
-  heights.reduce((y, h, i) => ((tops[i] = y), y + h), shape.top);
+  heights.reduce((y, h, i) => ((tops[i] = y), y + h), shape.bottom - heights.reduce((a, b) => a + b, 0));
   const names = layers.map((l) => wrap(l.label));
   const labelHeights = names.map((n) => 24 + n.length * 13);
   const ys = labelPositions(

@@ -11,6 +11,9 @@ export default async function Home() {
         <h1 className="headline">It&apos;s only…</h1>
         <p className="summary">What packaged food is really made of, by estimated share of weight.</p>
       </header>
+      <Link href="/scan" className="button button-primary home-cta">
+        Scan a label
+      </Link>
       <ul className="home-grid">
         {reveals.map((r) => {
           const top = r.breakdown.layers[0];
@@ -27,9 +30,6 @@ export default async function Home() {
           );
         })}
       </ul>
-      <p className="muted small" style={{ textAlign: "center" }}>
-        Scanning your own labels is coming soon.
-      </p>
     </main>
   );
 }

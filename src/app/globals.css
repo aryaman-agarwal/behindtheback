@@ -371,3 +371,50 @@ body {
 .home-card-kind { font-family: var(--font-display); text-transform: uppercase; font-size: 1.35rem; line-height: 1; }
 .home-card-top { font-size: 0.8rem; color: var(--accent); }
 .home-card-name { font-size: 0.78rem; color: var(--muted); }
+
+/* ---------- Scan ---------- */
+
+.scan-page { min-block-size: 100dvh; padding-block-end: max(2rem, env(safe-area-inset-bottom)); }
+.scan-page > .brand { text-align: center; }
+
+.scan-capture, .scan-running, .scan-problem { display: grid; gap: 1.25rem; text-align: center; }
+
+.scan-shots { list-style: none; margin: 0; padding: 0; display: flex; justify-content: center; gap: 0.75rem; }
+.scan-thumb {
+  inline-size: 4.25rem;
+  block-size: 5.5rem;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--muted);
+  font: inherit;
+  font-family: var(--font-display);
+  font-size: 1.4rem;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  padding: 0;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.scan-thumb img { inline-size: 100%; block-size: 100%; object-fit: cover; }
+.scan-thumb:disabled { opacity: 0.4; cursor: default; }
+.scan-shots li[aria-current="step"] .scan-thumb { border: 2px solid var(--accent); color: var(--foreground); }
+
+.scan-step { display: grid; gap: 0.75rem; }
+.scan-step .headline { font-size: clamp(2rem, 9vw, 3rem); }
+.scan-take { position: relative; min-block-size: 3.25rem; display: grid; place-items: center; }
+.scan-take:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 3px; }
+.scan-take.is-busy { opacity: 0.7; cursor: progress; }
+.scan-error { color: #ff8c7a; margin: 0; }
+
+.scan-running .container-visual { max-block-size: 26rem; }
+.scan-status { color: var(--muted); font-size: 0.95rem; margin: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  .scan-status { animation: pulse 1.6s ease-in-out infinite; }
+}
+@keyframes pulse {
+  50% { opacity: 0.55; }
+}
+
+.home-cta { justify-self: center; inline-size: min(100%, 20rem); }
