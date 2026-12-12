@@ -1,6 +1,6 @@
 import type { Layer, Packaging } from "@/scan/types";
 import { formatPercent } from "@/scan/format";
-import { materialFill, materialPattern } from "./materials";
+import { layerFills, materialPattern } from "./materials";
 
 type Shape = { outline: string; top: number; bottom: number; cap?: { x: number; y: number; w: number; h: number } };
 
@@ -69,6 +69,7 @@ export function ContainerVisual({ id, layers, packaging, animate = true }: { id:
     24,
     H - labelHeights[labelHeights.length - 1] + 6,
   );
+  const fills = layerFills(layers);
   const clipId = `clip-${id}`;
   const description = layers.map((l) => `${formatPercent(l.percent)} ${l.label}`).join(", ");
 
@@ -105,7 +106,7 @@ export function ContainerVisual({ id, layers, packaging, animate = true }: { id:
           const delay = `${(layers.length - 1 - i) * 220}ms`;
           return (
             <g key={layer.label} className={animate ? "fill-layer" : undefined} style={{ animationDelay: delay }}>
-              <rect x="0" y={tops[i]} width={RIGHT_EDGE + 10} height={heights[i] + 0.5} fill={materialFill[layer.material]} />
+              <rect x="0" y={tops[i]} width={RIGHT_EDGE + 10} height={heights[i] + 0.5} fill={fills[i]} />
               {pattern && (
                 <rect
                   x="0"

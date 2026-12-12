@@ -1,7 +1,7 @@
 import { ImageResponse } from "next/og";
 import { getReveal } from "@/reveal/get-reveal";
 import { showcaseIds } from "@/showcase";
-import { materialFill } from "@/reveal/materials";
+import { layerFills } from "@/reveal/materials";
 import { formatPercent } from "@/scan/format";
 
 export const alt = "Estimated share by weight of what's inside";
@@ -17,6 +17,7 @@ export default async function Image({ params }: { params: Promise<{ id: string }
   const { id } = await params;
   const reveal = await getReveal(id);
   const layers = reveal?.breakdown.layers ?? [];
+  const fills = layerFills(layers);
   const minPx = 10;
   const total = 470;
   return new ImageResponse(
@@ -31,8 +32,8 @@ export default async function Image({ params }: { params: Promise<{ id: string }
         </div>
         <div style={{ display: "flex", alignItems: "center", gap: 24 }}>
           <div style={{ display: "flex", flexDirection: "column", width: 150, height: total, borderRadius: 18, overflow: "hidden", border: "3px solid rgba(255,255,255,0.6)" }}>
-            {layers.map((l) => (
-              <div key={l.label} style={{ display: "flex", height: Math.max(minPx, (l.percent / 100) * total), background: materialFill[l.material] }} />
+            {layers.map((l, i) => (
+              <div key={l.label} style={{ display: "flex", height: Math.max(minPx, (l.percent / 100) * total), background: fills[i] }} />
             ))}
           </div>
           <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>

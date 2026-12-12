@@ -162,7 +162,8 @@ function ingredientLayers(reading: LabelReading, ingredients: EstimatedIngredien
   const layers: Layer[] = own.map((ing) => ({ label: ing.name, percent: ing.percent, ingredientNames: [ing.name], material: materialOf(ing.name) }));
   if (rest.length) {
     const names = rest.map((r) => r.name);
-    const label = names.length === 1 ? names[0] : names.length === 2 ? `${names[0]} & ${names[1].toLowerCase()}` : `${names[0]}, ${names[1].toLowerCase()} + more`;
+    const pair = names.length === 2 ? `${names[0]} & ${names[1].toLowerCase()}` : `${names[0]}, ${names[1]?.toLowerCase()} + more`;
+    const label = names.length === 1 ? names[0] : pair.length <= 28 ? pair : `${names[0]} + more`;
     layers.push({ label, percent: round(rest.reduce((s, r) => s + r.percent, 0), 2), ingredientNames: names, material: "mixed" });
   }
   return layers;
