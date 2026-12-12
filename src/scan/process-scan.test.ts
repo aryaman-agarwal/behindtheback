@@ -1,0 +1,183 @@
+import { describe, expect, it } from "vitest";
+import { processScan } from "./process-scan";
+import type { LabelReading, ReadResult, Reveal, ScanDeps, ScanPhotos, ScanProgress } from "./types";
+import { cokeZero, nutella, pringles, referenceSet, type Fixture } from "./__fixtures__/reference-set";
+
+const photos: ScanPhotos = { ingredients: "scan-1/ingredients.jpg", nutrition: "scan-1/nutrition.jpg", front: "scan-1/front.jpg" };
+
+function harness(read: ReadResult, overrides: Partial<ScanDeps> = {}) {
+  const saved: Reveal[] = [];
+  const deleted: string[] = [];
+  const progress: ScanProgress[] = [];
+  const deps: ScanDeps = {
+    reader: { read: async () => read },
+    narrator: { narrate: async (facts) => `It's only ${facts.product.kind}.` },
+    renderer: { render: async (reveal) => ({ portraitUrl: `cards/${reveal.id}-4x5.png`, storyUrl: `cards/${reveal.id}-9x16.png` }) },
+    reveals: { save: async (r) => void saved.push(r) },
+    photos: { delete: async (refs) => void deleted.push(...refs) },
+    newId: () => "reveal-1",
+    now: () => new Date("2026-12-13T00:00:00Z"),
+    onProgress: (p) => void progress.push(p),
+    ...overrides,
+  };
+  return { deps, saved, deleted, progress };
+}
+
+const reading = (r: LabelReading): ReadResult => ({ kind: "reading", reading: r });
+
+async function revealFor(fixture: Fixture | LabelReading, overrides: Partial<ScanDeps> = {}) {
+  const r = "reading" in fixture ? fixture.reading : fixture;
+  const h = harness(reading(r), overrides);
+  const result = await processScan(photos, h.deps);
+  if (result.kind !== "reveal") throw new Error(`expected a reveal, got retake: ${result.reason}`);
+  return { reveal: result.reveal, ...h };
+}
+
+const tolerance = (expected: number) => (expected >= 10 ? 5 : 2);
+const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
+
+describe("processScan: reference set", () => {
+  it.each(referenceSet.map((f) => [f.id, f] as const))("%s matches the hand-checked breakdown", async (_id, fixture) => {
+    const { reveal } = await revealFor(fixture);
+    const layers = reveal.breakdown.layers;
+    expect(layers).toHaveLength(fixture.expectedLayers.length);
+    fixture.expectedLayers.forEach((expected, i) => {
+      const actual = layers[i];
+      const first = actual.ingredientNames[0] ?? actual.label;
+      expect(first.startsWith(expected.startsWith), `layer ${i} is "${first}", expected "${expected.startsWith}"`).toBe(true);
+      expect(Math.abs(actual.percent - expected.percent), `${first}: ${actual.percent}% vs expected ${expected.percent}%`).toBeLessThanOrEqual(
+        tolerance(expected.percent),
+      );
+    });
+    for (const { name, percent } of fixture.exact ?? []) {
+      const ing = reveal.breakdown.ingredients.find((i) => i.name === name)!;
+      expect(Math.abs(ing.percent - percent)).toBeLessThanOrEqual(0.5);
+      expect(ing.declared).toBe(true);
+    }
+  });
+
+  it.each(referenceSet.map((f) => [f.id, f] as const))("%s: shares add up to 100% and follow the label order", async (_id, fixture) => {
+    const { reveal } = await revealFor(fixture);
+    const ingredients = reveal.breakdown.ingredients;
+    expect(sum(ingredients.map((i) => i.percent))).toBeCloseTo(100, 1);
+    expect(sum(reveal.breakdown.layers.map((l) => l.percent))).toBeCloseTo(100, 1);
+    const ordered = ingredients.filter((_, i) => !fixture.reading.ingredients[i].inAnyOrder);
+    for (let i = 1; i < ordered.length; i++) {
+      expect(ordered[i].percent, `${ordered[i].name} should not exceed ${ordered[i - 1].name}`).toBeLessThanOrEqual(ordered[i - 1].percent + 0.05);
+    }
+    for (const ing of ingredients) expect(ing.reasons.length).toBeGreaterThan(0);
+  });
+});
+
+describe("processScan: explanations and confidence", () => {
+  it("explains declared shares and gives them high confidence", async () => {
+    const { reveal } = await revealFor(nutella);
+    const hazelnuts = reveal.breakdown.ingredients.find((i) => i.name === "Hazelnuts")!;
+    expect(hazelnuts.confidence).toBe("high");
+    expect(hazelnuts.reasons.join(" ")).toMatch(/declared on the label/i);
+  });
+
+  it("ties the oil share to the label's fat", async () => {
+    const { reveal } = await revealFor(pringles);
+    const oil = reveal.breakdown.ingredients.find((i) => i.name === "Vegetable oil")!;
+    expect(oil.reasons.join(" ")).toMatch(/fat/i);
+    expect(reveal.breakdown.confidence).toBe("high");
+  });
+
+  it("relaxes a self-contradicting label instead of failing, and says so", async () => {
+    const contradictory: LabelReading = {
+      ...nutella.reading,
+      ingredients: [
+        { name: "Tomatoes", declaredPercent: 70, reference: { water: 94, carbs: 3.9, sugars: 2.6, protein: 0.9, fibre: 1.2 } },
+        { name: "Onion", declaredPercent: 40, reference: { water: 89, carbs: 9, sugars: 4, protein: 1.1, fibre: 1.7 } },
+        { name: "Olive oil", typicalPercent: 5, reference: { fat: 100 } },
+        { name: "Salt", typicalPercent: 1, reference: { salt: 100 } },
+      ],
+      nutrition: { per: { kind: "100g" }, energyKcal: 70, fat: 5, carbs: 5, sugars: 3, protein: 1, salt: 1 },
+      twin: { kind: "none" },
+    };
+    const { reveal } = await revealFor(contradictory);
+    expect(reveal.breakdown.confidence).toBe("low");
+    expect(reveal.breakdown.notes.join(" ")).toMatch(/don't add up/i);
+    expect(sum(reveal.breakdown.ingredients.map((i) => i.percent))).toBeCloseTo(100, 1);
+  });
+
+  it("still produces a Reveal from the ingredients list alone, with estimated nutrients", async () => {
+    const { reveal } = await revealFor({ ...pringles.reading, nutrition: undefined });
+    expect(reveal.breakdown.confidence).not.toBe("high");
+    expect(reveal.nutrients?.source).toBe("estimated");
+    expect(reveal.nutrients!.per100g.fat).toBeGreaterThan(10);
+    expect(reveal.comparisons.wholePack).not.toBeNull();
+  });
+});
+
+describe("processScan: Familiar Comparisons", () => {
+  it("covers the whole pack, with per serving scaled down", async () => {
+    const { reveal } = await revealFor(pringles);
+    const whole = Object.fromEntries(reveal.comparisons.wholePack!.map((c) => [c.nutrient, c]));
+    const serving = Object.fromEntries(reveal.comparisons.perServing!.map((c) => [c.nutrient, c]));
+    // 147g tube at 9g fat per 28g serving ≈ 47g fat ≈ 3.5 tablespoons of oil
+    expect(whole.fat.amount).toBeCloseTo(47.3, 0);
+    expect(whole.fat.thing).toMatch(/tablespoon/);
+    expect(whole.fat.count).toBeCloseTo(47.3 / 13.6, 1);
+    expect(whole.energy.thing).toMatch(/banana/);
+    expect(serving.fat.amount).toBeCloseTo(9, 1);
+    expect(serving.salt.thing).toMatch(/teaspoon/);
+  });
+
+  it("uses the label's nutrients as given", async () => {
+    const { reveal } = await revealFor(nutella);
+    expect(reveal.nutrients).toMatchObject({ source: "label", per100g: { sugars: 56.3, fat: 30.9 } });
+  });
+});
+
+describe("processScan: Real Food Twin", () => {
+  it("reports the promised ingredient's actual share", async () => {
+    const { reveal } = await revealFor(nutella);
+    expect(reveal.twin).toMatchObject({ kind: "promised", name: "Hazelnuts", promisedIngredient: "Hazelnuts" });
+    expect(reveal.twin && "promisedPercent" in reveal.twin && reveal.twin.promisedPercent).toBeCloseTo(13, 0);
+  });
+
+  it("has no twin when nothing sensible fits", async () => {
+    const { reveal } = await revealFor(cokeZero);
+    expect(reveal.twin).toBeNull();
+  });
+});
+
+describe("processScan: lifecycle", () => {
+  it("reports progress layer by layer, saves the Reveal and deletes the photos", async () => {
+    const { reveal, saved, deleted, progress } = await revealFor(pringles);
+    const states = progress.map((p) => p.state);
+    expect(states[0]).toBe("reading");
+    expect(states[1]).toBe("solving");
+    expect(states.filter((s) => s === "layer")).toHaveLength(reveal.breakdown.layers.length);
+    expect(states.slice(-3)).toEqual(["narrating", "rendering", "done"]);
+    expect(progress.at(-1)).toEqual({ state: "done", revealId: "reveal-1" });
+    expect(saved).toEqual([reveal]);
+    expect(deleted.sort()).toEqual(Object.values(photos).sort());
+    expect(reveal.shareCards).toEqual({ portraitUrl: "cards/reveal-1-4x5.png", storyUrl: "cards/reveal-1-9x16.png" });
+    expect(reveal.summary).toEqual({ text: "It's only a potato chip.", source: "narrator" });
+  });
+
+  it("asks for a retake when the label can't be read, and still deletes the photos", async () => {
+    const h = harness({ kind: "retake", reason: "We can't read the ingredients. Try holding the camera closer." });
+    const result = await processScan(photos, h.deps);
+    expect(result).toEqual({ kind: "retake", reason: "We can't read the ingredients. Try holding the camera closer." });
+    expect(h.progress.at(-1)).toEqual({ state: "needs_retake", reason: "We can't read the ingredients. Try holding the camera closer." });
+    expect(h.saved).toEqual([]);
+    expect(h.deleted.sort()).toEqual(Object.values(photos).sort());
+  });
+
+  it("falls back to a template summary when narration fails", async () => {
+    const { reveal } = await revealFor(pringles, { narrator: { narrate: async () => Promise.reject(new Error("model down")) } });
+    expect(reveal.summary.source).toBe("template");
+    expect(reveal.summary.text).toMatch(/dried potatoes/i);
+    expect(reveal.summary.text).toMatch(/\d+%/);
+  });
+
+  it("still saves the Reveal when the Share Card can't be rendered", async () => {
+    const { reveal, saved } = await revealFor(pringles, { renderer: { render: async () => Promise.reject(new Error("render failed")) } });
+    expect(reveal.shareCards).toBeNull();
+    expect(saved).toHaveLength(1);
+  });
+});

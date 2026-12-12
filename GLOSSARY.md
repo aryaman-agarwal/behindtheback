@@ -14,6 +14,10 @@ _Avoid_: Item, SKU, food
 Estimated share by weight of each ingredient in a Product. It is the main thing the app shows.
 _Avoid_: Composition, recipe, ingredient percentages
 
+**Layer**:
+One band of the container in a Reveal: a single ingredient, or a group of small ones shown together ("maltodextrin, salt + more"). For a single whole food such as milk, the layers are what it is made of (water, sugars, fat, protein).
+_Avoid_: Band, slice, segment
+
 **Nutrient Profile**:
 The nutrition values a Product's label declares, such as sugar, salt, fat and energy. Unlike the Ingredient Breakdown, it is exact, not estimated.
 _Avoid_: Nutrition facts, macros
@@ -35,6 +39,10 @@ _Avoid_: Reference food, natural version
 **Scan**:
 One guided capture of a Product: a photo of the ingredients list (required), plus optional photos of the nutrition panel and the front of the pack.
 _Avoid_: Upload, capture, photo
+
+**Label Reading**:
+Everything read from a Scan's photos: product name, ingredients in label order with any declared or "less than" percentages, the nutrition panel as printed, and proposed reference data and Real Food Twin.
+_Avoid_: Extraction, OCR result, parse
 
 **Showcase Product**:
 A popular Product whose Ingredient Breakdown has been checked by hand and is shown before the user scans anything.
