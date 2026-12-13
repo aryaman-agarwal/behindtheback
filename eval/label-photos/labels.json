@@ -1,0 +1,274 @@
+{
+ "pringles-original": {
+  "packaging": "tube",
+  "ingredients": "INGREDIENTS: DRIED POTATOES, VEGETABLE OIL, CORN FLOUR, CORNSTARCH, RICE FLOUR, MALTODEXTRIN, MONO- AND DIGLYCERIDES, SALT, WHEAT STARCH.",
+  "nutrition": {
+   "per": {
+    "kind": "serving",
+    "grams": 28
+   },
+   "energyKcal": 150,
+   "fat": 9,
+   "saturates": 2.5,
+   "carbs": 15,
+   "sugars": 0.5,
+   "protein": 1,
+   "fibre": 0.5,
+   "sodiumMg": 150
+  },
+  "expected": [
+   {
+    "startsWith": "Dried potatoes",
+    "percent": 33
+   },
+   {
+    "startsWith": "Vegetable oil",
+    "percent": 30
+   },
+   {
+    "startsWith": "Corn flour",
+    "percent": 13
+   },
+   {
+    "startsWith": "Cornstarch",
+    "percent": 11
+   },
+   {
+    "startsWith": "Rice flour",
+    "percent": 7
+   },
+   {
+    "startsWith": "Maltodextrin",
+    "percent": 6
+   }
+  ]
+ },
+ "ranch": {
+  "packaging": "bottle",
+  "ingredients": "INGREDIENTS: VEGETABLE OIL, WATER, BUTTERMILK, SUGAR, SALT, CONTAINS 1% OR LESS OF: DRIED GARLIC, DRIED ONION, VINEGAR, XANTHAN GUM, MODIFIED FOOD STARCH, MONOSODIUM GLUTAMATE, SPICES, EGG YOLK.",
+  "nutrition": {
+   "per": {
+    "kind": "serving",
+    "grams": 30
+   },
+   "energyKcal": 130,
+   "fat": 13,
+   "saturates": 2,
+   "carbs": 2,
+   "sugars": 1,
+   "protein": 0.5,
+   "sodiumMg": 260
+  },
+  "expected": [
+   {
+    "startsWith": "Vegetable oil",
+    "percent": 44
+   },
+   {
+    "startsWith": "Water",
+    "percent": 34
+   },
+   {
+    "startsWith": "Buttermilk",
+    "percent": 15
+   },
+   {
+    "startsWith": "Sugar",
+    "percent": 3
+   },
+   {
+    "startsWith": "Salt",
+    "percent": 2
+   },
+   {
+    "startsWith": "",
+    "percent": 2
+   }
+  ]
+ },
+ "coffee-mate-french-vanilla": {
+  "packaging": "bottle",
+  "ingredients": "INGREDIENTS: WATER, SUGAR, SOYBEAN OIL, CONTAINS 2% OR LESS OF: SODIUM CASEINATE, MONO- AND DIGLYCERIDES, DIPOTASSIUM PHOSPHATE, NATURAL AND ARTIFICIAL FLAVORS, CARRAGEENAN.",
+  "nutrition": {
+   "per": {
+    "kind": "serving",
+    "grams": 15
+   },
+   "energyKcal": 35,
+   "fat": 1.5,
+   "saturates": 0,
+   "carbs": 5,
+   "sugars": 5,
+   "protein": 0,
+   "sodiumMg": 5
+  },
+  "expected": [
+   {
+    "startsWith": "Water",
+    "percent": 57
+   },
+   {
+    "startsWith": "Sugar",
+    "percent": 32
+   },
+   {
+    "startsWith": "Soybean oil",
+    "percent": 10
+   },
+   {
+    "startsWith": "Sodium caseinate",
+    "percent": 2
+   }
+  ]
+ },
+ "coke-zero": {
+  "packaging": "can",
+  "ingredients": "INGREDIENTS: CARBONATED WATER, CARAMEL COLOR, PHOSPHORIC ACID, ASPARTAME, POTASSIUM BENZOATE, NATURAL FLAVORS, POTASSIUM CITRATE, ACESULFAME POTASSIUM, CAFFEINE.",
+  "nutrition": {
+   "per": {
+    "kind": "serving",
+    "grams": 355
+   },
+   "energyKcal": 0,
+   "fat": 0,
+   "carbs": 0,
+   "sugars": 0,
+   "protein": 0,
+   "sodiumMg": 40
+  },
+  "expected": [
+   {
+    "startsWith": "Carbonated water",
+    "percent": 99
+   },
+   {
+    "startsWith": "Caramel color",
+    "percent": 0.4
+   },
+   {
+    "startsWith": "Phosphoric acid",
+    "percent": 0.2
+   },
+   {
+    "startsWith": "Aspartame",
+    "percent": 0.1
+   },
+   {
+    "startsWith": "Potassium benzoate",
+    "percent": 0.1
+   },
+   {
+    "startsWith": "Natural flavors",
+    "percent": 0.2
+   }
+  ]
+ },
+ "whole-milk": {
+  "packaging": "carton",
+  "ingredients": "INGREDIENTS: MILK, CONTAINS 1% OR LESS OF: VITAMIN D3.",
+  "nutrition": {
+   "per": {
+    "kind": "serving",
+    "grams": 240
+   },
+   "energyKcal": 150,
+   "fat": 8,
+   "saturates": 5,
+   "carbs": 12,
+   "sugars": 12,
+   "protein": 8,
+   "sodiumMg": 120
+  },
+  "expected": [
+   {
+    "startsWith": "Water",
+    "percent": 88
+   },
+   {
+    "startsWith": "Sugars",
+    "percent": 5
+   },
+   {
+    "startsWith": "Fat",
+    "percent": 3
+   },
+   {
+    "startsWith": "Protein",
+    "percent": 3
+   },
+   {
+    "startsWith": "Minerals",
+    "percent": 1
+   }
+  ]
+ },
+ "potato": {
+  "packaging": "other",
+  "ingredients": "INGREDIENTS: POTATO.",
+  "nutrition": null,
+  "expected": [
+   {
+    "startsWith": "Water",
+    "percent": 79
+   },
+   {
+    "startsWith": "Starch & carbs",
+    "percent": 17
+   },
+   {
+    "startsWith": "Protein",
+    "percent": 2
+   },
+   {
+    "startsWith": "Fibre",
+    "percent": 1
+   },
+   {
+    "startsWith": "Minerals",
+    "percent": 1
+   }
+  ]
+ },
+ "nutella": {
+  "packaging": "jar",
+  "ingredients": "INGREDIENTS: SUGAR, PALM OIL, HAZELNUTS (13%), SKIMMED MILK POWDER (8.7%), FAT-REDUCED COCOA (7.4%), LECITHINS (SOYA), VANILLIN.",
+  "nutrition": {
+   "per": {
+    "kind": "100g"
+   },
+   "energyKcal": 539,
+   "fat": 30.9,
+   "saturates": 10.6,
+   "carbs": 57.5,
+   "sugars": 56.3,
+   "protein": 6.3,
+   "salt": 0.107
+  },
+  "expected": [
+   {
+    "startsWith": "Sugar",
+    "percent": 50
+   },
+   {
+    "startsWith": "Palm oil",
+    "percent": 21
+   },
+   {
+    "startsWith": "Hazelnuts",
+    "percent": 13
+   },
+   {
+    "startsWith": "Skimmed milk powder",
+    "percent": 8.7
+   },
+   {
+    "startsWith": "Fat-reduced cocoa",
+    "percent": 7.4
+   },
+   {
+    "startsWith": "Lecithins",
+    "percent": 0.5
+   }
+  ]
+ }
+}
