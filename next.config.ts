@@ -4,8 +4,8 @@ import { withWorkflow } from "workflow/next";
 const nextConfig: NextConfig = {
   /* config options here */
   cacheComponents: true,
-  // Share Cards are drawn with the Anton font, read from disk at render time.
-  outputFileTracingIncludes: { "/**/*": ["./assets/fonts/**/*"] },
+  // Share Cards and link previews read the Anton font and the layer textures from disk at render time.
+  outputFileTracingIncludes: { "/**/*": ["./assets/fonts/**/*", "./public/textures/**/*"] },
   partialPrefetching: true,
   turbopack: {
     rules: {

@@ -1,6 +1,6 @@
 import type { Layer, Material } from "@/scan/types";
 
-/** Flat colours per material, until the photoreal textures replace them (slice 3). */
+/** Flat colour per material: shown while its texture loads, and used for swatches. */
 export const materialFill: Record<Material, string> = {
   oil: "#d8a41f",
   water: "rgba(150, 196, 230, 0.28)",
@@ -15,15 +15,6 @@ export const materialFill: Record<Material, string> = {
   mineral: "#a3acb6",
   additive: "#9a8fba",
   mixed: "#7b768a",
-};
-
-/** Subtle texture so neighbouring layers of the same colour stay distinguishable. */
-export const materialPattern: Partial<Record<Material, "bubbles" | "grain" | "sheen">> = {
-  water: "bubbles",
-  oil: "sheen",
-  starch: "grain",
-  sugar: "grain",
-  salt: "grain",
 };
 
 /** Fill for each layer. Neighbours of the same material alternate shades so they stay distinguishable. */
@@ -42,4 +33,16 @@ function shade(hex: string, factor: number): string {
   const n = parseInt(m[1], 16);
   const channel = (shift: number) => Math.round(((n >> shift) & 255) * factor);
   return `rgb(${channel(16)}, ${channel(8)}, ${channel(0)})`;
+}
+
+/** Photoreal texture per material (generated once with Gemini, see docs/adr/0004). Paths under /public. */
+export const materialTexture = (material: Material) => `/textures/${material}.jpg`;
+
+/** Same-material neighbours alternate: every second one in a run is drawn slightly darker. */
+export function layerShaded(layers: Layer[]): boolean[] {
+  let run = 0;
+  return layers.map((layer, i) => {
+    run = i > 0 && layers[i - 1].material === layer.material ? run + 1 : 0;
+    return run % 2 === 1;
+  });
 }

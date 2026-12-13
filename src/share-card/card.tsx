@@ -1,7 +1,8 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { ImageResponse } from "next/og";
-import { layerFills } from "@/reveal/materials";
+import { layerFills, layerShaded } from "@/reveal/materials";
+import { layerTextures } from "./textures";
 import { formatPercent } from "@/scan/format";
 import type { Packaging, Reveal } from "@/scan/types";
 
@@ -20,7 +21,8 @@ const antonFont = () => (anton ??= readFile(join(process.cwd(), "assets/fonts/An
 /** A Share Card as PNG bytes. With a front-of-pack photo it sits beside the container; without one the container takes its place. */
 export async function renderShareCard(reveal: Reveal, format: CardFormat, photoDataUrl?: string): Promise<Uint8Array> {
   const size = CARD_SIZE[format];
-  const response = new ImageResponse(<Card reveal={reveal} format={format} photo={photoDataUrl} />, {
+  const textures = await layerTextures(reveal.breakdown.layers.map((l) => l.material));
+  const response = new ImageResponse(<Card reveal={reveal} format={format} photo={photoDataUrl} textures={textures} />, {
     ...size,
     fonts: [{ name: "Anton", data: await antonFont(), weight: 400, style: "normal" }],
   });
@@ -30,7 +32,7 @@ export async function renderShareCard(reveal: Reveal, format: CardFormat, photoD
 const ACCENT = "#3fd0ff";
 const display = { fontFamily: "Anton", textTransform: "uppercase" as const };
 
-function Card({ reveal, format, photo }: { reveal: Reveal; format: CardFormat; photo?: string }) {
+function Card({ reveal, format, photo, textures }: { reveal: Reveal; format: CardFormat; photo?: string; textures: string[] }) {
   const story = format === "story";
   const { width, height } = CARD_SIZE[format];
   const headline = `It's only ${reveal.product.kind}.`;
@@ -49,7 +51,7 @@ function Card({ reveal, format, photo }: { reveal: Reveal; format: CardFormat; p
           // eslint-disable-next-line @next/next/no-img-element -- rendered by Satori, not the browser
           <img src={photo} alt="" width={story ? 330 : 300} height={visualHeight - 40} style={{ objectFit: "cover", borderRadius: 28, border: "2px solid rgba(255,255,255,0.15)" }} />
         )}
-        <Container reveal={reveal} height={visualHeight - 40} narrow={!!photo} />
+        <Container reveal={reveal} height={visualHeight - 40} narrow={!!photo} textures={textures} />
       </div>
 
       {twin && (
@@ -76,9 +78,10 @@ function twinLine(reveal: Reveal): string | null {
 }
 
 /** The layered container, drawn as a simple package of the right shape (never the brand's artwork). */
-function Container({ reveal, height, narrow }: { reveal: Reveal; height: number; narrow: boolean }) {
+export function Container({ reveal, height, narrow, textures }: { reveal: Reveal; height: number; narrow: boolean; textures: string[] }) {
   const layers = reveal.breakdown.layers;
   const fills = layerFills(layers);
+  const shaded = layerShaded(layers);
   const shape = packageShape(reveal.product.packaging, narrow);
   const body = height - shape.capHeight;
   const minPx = 12;
@@ -95,14 +98,19 @@ function Container({ reveal, height, narrow }: { reveal: Reveal; height: number;
         )}
         <div style={{ display: "flex", flexDirection: "column", width: shape.width, height: body, borderRadius: shape.radius, overflow: "hidden", border: "4px solid rgba(255,255,255,0.6)" }}>
           {layers.map((l, i) => (
-            <div key={l.label} style={{ display: "flex", height: heights[i], background: fills[i], borderTop: i ? "1px solid rgba(0,0,0,0.25)" : "none" }} />
+            <div key={l.label} style={{ display: "flex", position: "relative", height: heights[i], background: fills[i], borderTop: i ? "1px solid rgba(0,0,0,0.35)" : "none", overflow: "hidden" }}>
+              {/* eslint-disable-next-line @next/next/no-img-element -- rendered by Satori, not the browser */}
+              <img src={textures[i]} alt="" width={shape.width} height={Math.max(heights[i], shape.width)} style={{ position: "absolute", left: 0, top: 0, width: shape.width, height: Math.max(heights[i], shape.width), objectFit: "cover" }} />
+              {shaded[i] && <div style={{ display: "flex", position: "absolute", left: 0, top: 0, right: 0, bottom: 0, background: "rgba(0,0,0,0.16)" }} />}
+            </div>
           ))}
         </div>
       </div>
       <div style={{ display: "flex", flexDirection: "column", gap: 16, flex: 1 }}>
         {shown.map((l, i) => (
           <div key={l.label} style={{ display: "flex", alignItems: "center", gap: 16 }}>
-            <div style={{ display: "flex", width: 22, height: 22, borderRadius: 6, background: fills[i], border: "1px solid rgba(255,255,255,0.4)" }} />
+            {/* eslint-disable-next-line @next/next/no-img-element -- rendered by Satori, not the browser */}
+            <img src={textures[i]} alt="" width={26} height={26} style={{ borderRadius: 7, border: "1px solid rgba(255,255,255,0.4)", objectFit: "cover" }} />
             <div style={{ display: "flex", flexDirection: "column" }}>
               <div style={{ display: "flex", ...display, fontSize: 54, lineHeight: 1, color: ACCENT }}>{formatPercent(l.percent)}</div>
               <div style={{ display: "flex", fontSize: 22, fontWeight: 700, letterSpacing: 1, textTransform: "uppercase", color: "#e9e9ee", maxWidth: narrow ? 260 : 420 }}>

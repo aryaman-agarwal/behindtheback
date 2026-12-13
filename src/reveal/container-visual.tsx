@@ -1,6 +1,6 @@
 import type { Layer, Packaging } from "@/scan/types";
 import { formatPercent } from "@/scan/format";
-import { layerFills, materialPattern } from "./materials";
+import { layerFills, layerShaded, materialTexture } from "./materials";
 
 type Shape = { outline: string; top: number; bottom: number; cap?: { x: number; y: number; w: number; h: number } };
 
@@ -81,6 +81,7 @@ export function ContainerVisual({ id, layers, packaging, animate = true, partial
     H - labelHeights[labelHeights.length - 1] + 6,
   );
   const fills = layerFills(layers);
+  const shaded = layerShaded(layers);
   const clipId = `clip-${id}`;
   const description = layers.map((l) => `${formatPercent(l.percent)} ${l.label}`).join(", ");
 
@@ -90,18 +91,16 @@ export function ContainerVisual({ id, layers, packaging, animate = true, partial
         <clipPath id={clipId}>
           <path d={shape.outline} />
         </clipPath>
-        <pattern id={`bubbles-${id}`} width="18" height="18" patternUnits="userSpaceOnUse">
-          <circle cx="4" cy="5" r="1.2" fill="rgba(255,255,255,0.35)" />
-          <circle cx="13" cy="13" r="0.8" fill="rgba(255,255,255,0.25)" />
-        </pattern>
-        <pattern id={`grain-${id}`} width="6" height="6" patternUnits="userSpaceOnUse">
-          <circle cx="1.5" cy="1.5" r="0.7" fill="rgba(0,0,0,0.12)" />
-          <circle cx="4.5" cy="4" r="0.5" fill="rgba(255,255,255,0.4)" />
-        </pattern>
-        <linearGradient id={`sheen-${id}`} x1="0" x2="1">
+        <linearGradient id={`depth-${id}`} x1="0" x2="1">
+          <stop offset="0" stopColor="rgba(0,0,0,0.45)" />
+          <stop offset="0.14" stopColor="rgba(0,0,0,0)" />
+          <stop offset="0.82" stopColor="rgba(0,0,0,0)" />
+          <stop offset="1" stopColor="rgba(0,0,0,0.5)" />
+        </linearGradient>
+        <linearGradient id={`highlight-${id}`} x1="0" x2="1">
           <stop offset="0" stopColor="rgba(255,255,255,0)" />
-          <stop offset="0.35" stopColor="rgba(255,255,255,0.28)" />
-          <stop offset="0.6" stopColor="rgba(255,255,255,0)" />
+          <stop offset="0.5" stopColor="rgba(255,255,255,0.32)" />
+          <stop offset="1" stopColor="rgba(255,255,255,0)" />
         </linearGradient>
         <linearGradient id={`glass-${id}`} x1="0" x2="1">
           <stop offset="0" stopColor="rgba(255,255,255,0.16)" />
@@ -113,24 +112,22 @@ export function ContainerVisual({ id, layers, packaging, animate = true, partial
 
       <g clipPath={`url(#${clipId})`}>
         {layers.map((layer, i) => {
-          const pattern = materialPattern[layer.material];
           const delay = `${(layers.length - 1 - i) * 220}ms`;
+          const width = RIGHT_EDGE + 10;
+          const height = heights[i] + 0.5;
           return (
             <g key={layer.label} className={animate ? "fill-layer" : undefined} style={{ animationDelay: delay }}>
-              <rect x="0" y={tops[i]} width={RIGHT_EDGE + 10} height={heights[i] + 0.5} fill={fills[i]} />
-              {pattern && (
-                <rect
-                  x="0"
-                  y={tops[i]}
-                  width={RIGHT_EDGE + 10}
-                  height={heights[i] + 0.5}
-                  fill={pattern === "sheen" ? `url(#sheen-${id})` : `url(#${pattern}-${id})`}
-                />
-              )}
-              {i > 0 && <line x1="0" x2={RIGHT_EDGE + 10} y1={tops[i]} y2={tops[i]} stroke="rgba(0,0,0,0.25)" strokeWidth="0.75" />}
+              <svg x="0" y={tops[i]} width={width} height={height} viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none">
+                <rect width={width} height={height} fill={fills[i]} />
+                <image href={materialTexture(layer.material)} width={width} height={height} preserveAspectRatio="xMidYMid slice" />
+                {shaded[i] && <rect width={width} height={height} fill="rgba(0,0,0,0.16)" />}
+              </svg>
+              {i > 0 && <line x1="0" x2={width} y1={tops[i]} y2={tops[i]} stroke="rgba(0,0,0,0.35)" strokeWidth="0.75" />}
             </g>
           );
         })}
+        <rect x="0" y="0" width={W} height={H} fill={`url(#depth-${id})`} />
+        <rect x={RIGHT_EDGE * 0.14} y="0" width={RIGHT_EDGE * 0.09} height={H} fill={`url(#highlight-${id})`} opacity="0.7" />
         <rect x="0" y="0" width={W} height={H} fill={`url(#glass-${id})`} />
       </g>
       <path d={shape.outline} fill="none" stroke="rgba(255,255,255,0.55)" strokeWidth="2" />

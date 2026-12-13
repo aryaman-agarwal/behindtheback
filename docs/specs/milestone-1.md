@@ -114,7 +114,7 @@ A mobile-first web app. You photograph a food label and get back a **Reveal**: a
 - Share Cards use the cropped front-of-pack photo or an illustrated package. Brand artwork is never recreated.
 - Rate limits: 10 Scans per device per day, 30 per IP per day, plus a global daily cap on spend. Past any limit, Scanning is turned off but browsing still works.
 - Failures degrade gracefully. Read failure → retake reason. Solver can't find an exact fit → relaxed limits, lower confidence. Narrate failure → template summary.
-- Renderer v1 composes pre-made photoreal textures and container shapes in code. Live per-Scan generation sits behind a switch, pending the photoreal experiment.
+- The Render composes pre-made photoreal textures and container shapes in code (ADR 0004). Whole-image generation per Scan was tried and rejected because it doesn't keep layer heights exact.
 
 ## Testing Decisions
 
@@ -148,6 +148,6 @@ A mobile-first web app. You photograph a food label and get back a **Reveal**: a
 ## Further Notes
 
 - Vocabulary follows `GLOSSARY.md`. Decisions are in `docs/adr/0001`–`0003`. The build order is in `docs/milestone-1.md`.
-- Open items: the photoreal Render approach (decided by the experiment, recorded as an ADR if it's non-obvious), current Gemini model versions, the Showcase Product list (to come from the owner), and the public name before the Share Card watermark is final.
+- Open items: current Gemini model versions, the Showcase Product list (to come from the owner), and the public name before the Share Card watermark is final.
 - The format was inspired by the "IT'S ONLY ___" posts collected in the product-idea task. Reference images are for inspiration only; no brand artwork is to be copied.
 - Publish this spec to the GitHub tracker with the `ready-for-agent` label once `/setup-matt-pocock-skills` has been run.
