@@ -9,7 +9,7 @@ import { RevealCarousel } from "@/reveal/reveal-carousel";
 import { Comparisons } from "@/reveal/comparisons";
 import { ShareCardActions } from "@/reveal/share-card-actions";
 import { ShareButton } from "@/reveal/share-button";
-import { formatPercent } from "@/scan/format";
+import { formatPercent, rangeSentence } from "@/scan/format";
 import type { Confidence, Reveal } from "@/scan/types";
 
 export async function generateStaticParams() {
@@ -102,6 +102,7 @@ async function RevealView({ params }: { params: PageProps<"/r/[id]">["params"] }
                 {ing.reasons.map((r) => (
                   <dd key={r}>{r}</dd>
                 ))}
+                {rangeSentence(ing.range, ing.declared) && <dd className="range">{rangeSentence(ing.range, ing.declared)}</dd>}
               </div>
             ))}
           </dl>

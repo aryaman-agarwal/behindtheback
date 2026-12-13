@@ -55,6 +55,17 @@ describe("parseReading", () => {
     expect(reading.twin).toEqual({ kind: "promised", name: "Hazelnuts", ingredient: "Hazelnuts" });
   });
 
+  it("keeps the reader's additive flag", () => {
+    const result = parseReading({
+      readable: true,
+      ingredients: [
+        { name: "Water", typicalPercent: 99, reference: { water: 100 } },
+        { name: "E330", additive: true, typicalPercent: 1, reference: {} },
+      ],
+    });
+    expect(result.kind === "reading" && result.reading.ingredients.map((i) => i.additive)).toEqual([undefined, true]);
+  });
+
   it("drops a promised twin whose ingredient isn't on the list", () => {
     const result = parseReading({
       readable: true,

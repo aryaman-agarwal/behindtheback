@@ -186,3 +186,50 @@ describe("processScan: lifecycle", () => {
     expect(saved).toHaveLength(1);
   });
 });
+
+describe("processScan: Plausible Ranges", () => {
+  it.each(referenceSet.map((f) => [f.id, f] as const))("%s: every share sits inside its range, within 0–100", async (_id, fixture) => {
+    const { reveal } = await revealFor(fixture);
+    for (const ing of reveal.breakdown.ingredients) {
+      expect(ing.range, ing.name).toBeDefined();
+      expect(ing.range!.min, ing.name).toBeGreaterThanOrEqual(0);
+      expect(ing.range!.max, ing.name).toBeLessThanOrEqual(100);
+      expect(ing.range!.min, ing.name).toBeLessThanOrEqual(ing.percent + 1e-6);
+      expect(ing.range!.max, ing.name).toBeGreaterThanOrEqual(ing.percent - 1e-6);
+    }
+  });
+
+  it("keeps declared shares within their printed rounding", async () => {
+    const { reveal } = await revealFor(nutella);
+    const hazelnuts = reveal.breakdown.ingredients.find((i) => i.name === "Hazelnuts")!;
+    expect(hazelnuts.range!.min).toBeGreaterThanOrEqual(12.5);
+    expect(hazelnuts.range!.max).toBeLessThanOrEqual(13.5);
+  });
+
+  it("shows that the label can't pin down how look-alike starches divide", async () => {
+    const { reveal } = await revealFor(pringles);
+    const potatoes = reveal.breakdown.ingredients.find((i) => i.name === "Dried potatoes")!;
+    expect(potatoes.range!.max - potatoes.range!.min).toBeGreaterThan(10);
+  });
+
+  it("pins down an ingredient the nutrition panel fixes", async () => {
+    const { reveal } = await revealFor(pringles);
+    const oil = reveal.breakdown.ingredients.find((i) => i.name === "Vegetable oil")!;
+    expect(oil.range!.max - oil.range!.min).toBeLessThan(10);
+  });
+
+  it("uses only what the label proves: the reader's typical guesses don't change a range", async () => {
+    const guessed = { ...pringles.reading, ingredients: pringles.reading.ingredients.map((i) => ({ ...i, typicalPercent: undefined })) };
+    const [{ reveal: a }, { reveal: b }] = await Promise.all([revealFor(pringles), revealFor(guessed)]);
+    a.breakdown.ingredients.forEach((ing, i) => {
+      const other = b.breakdown.ingredients[i];
+      expect(Math.abs(ing.range!.min - other.range!.min), ing.name).toBeLessThan(0.6);
+      expect(Math.abs(ing.range!.max - other.range!.max), ing.name).toBeLessThan(0.6);
+    });
+  });
+
+  it("still gives ranges for a Scan with no nutrition panel", async () => {
+    const { reveal } = await revealFor({ ...pringles.reading, nutrition: undefined });
+    for (const ing of reveal.breakdown.ingredients) expect(ing.range, ing.name).toBeDefined();
+  });
+});

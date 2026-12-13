@@ -25,6 +25,8 @@ export type LabelIngredient = {
   inAnyOrder?: boolean;
   /** A single whole food (milk, potato) rather than a processed ingredient. */
   wholeFood?: boolean;
+  /** A food additive (emulsifier, flavouring, colour, preservative, thickener, sweetener…), used in tiny amounts. */
+  additive?: boolean;
   /** Typical composition of this ingredient, per 100g. */
   reference: Composition;
   /** The reader's guess at this ingredient's share, used as the solver's starting point. */
@@ -101,6 +103,8 @@ export type EstimatedIngredient = {
   confidence: Confidence;
   /** Plain-language explanation of how the share was estimated. */
   reasons: string[];
+  /** Plausible Range in percent: what the label's facts allow. Missing on Reveals saved before ranges existed. */
+  range?: { min: number; max: number };
 };
 
 /** What a Layer looks like it's made of, so the container can be drawn (and later textured) to match. */

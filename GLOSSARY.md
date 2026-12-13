@@ -31,7 +31,7 @@ A share in an Ingredient Breakdown that was inferred, not declared on the label.
 _Avoid_: Guess, approximation
 
 **Plausible Range**:
-The lowest and highest share an ingredient could have while still agreeing with everything its label proves: list order, printed percentages, "less than" limits and the nutrition panel within its rounding. Typical recipes never widen or narrow it.
+The lowest and highest share an ingredient could have while still agreeing with everything its label proves: list order, printed percentages, "less than" limits and the nutrition panel within its rounding. Typical recipes never widen or narrow it; the one piece of general food knowledge it uses is that additives are used in tiny amounts.
 _Avoid_: Error bar, confidence interval, margin
 
 **Look-alike Ingredients**:

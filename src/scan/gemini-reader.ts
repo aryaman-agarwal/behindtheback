@@ -48,6 +48,7 @@ export const readingSchema = {
           maxPercent: { type: "number" },
           inAnyOrder: { type: "boolean" },
           wholeFood: { type: "boolean" },
+          additive: { type: "boolean" },
           typicalPercent: { type: "number" },
           reference: composition,
         },
@@ -98,6 +99,7 @@ If the ingredients list can't be read (blurry, cut off, glare, not a food label)
   - declaredPercent: only when the label prints a percentage for that ingredient (e.g. "hazelnuts 13%").
   - maxPercent and inAnyOrder: for ingredients after phrases like "contains 2% or less of", set maxPercent to that number and inAnyOrder to true.
   - wholeFood: true only for a single unprocessed food (milk, potato, an apple), not for flours, oils, sugars or blends.
+  - additive: true for food additives used in tiny amounts: emulsifiers, flavourings, colours, preservatives, acids and acidity regulators, thickeners and gums, sweeteners, antioxidants, raising agents, caffeine, added vitamins and minerals. Not for salt, sugars, starches, maltodextrin or oils.
   - reference: the typical composition of this ingredient per 100g, in grams of water, fat, carbs (total, including sugars), sugars, protein, fibre and salt. Use standard food-composition values for the ingredient as it goes into the recipe (e.g. dried potato flakes, not fresh potato; skimmed milk powder, not milk). Additives and flavourings at tiny amounts can be all zeros except what they really contain.
   - typicalPercent: your best estimate of this ingredient's share of the product by weight, in percent, from typical recipes for this kind of product. These must follow label order (non-increasing) and add up to about 100.
 - nutrition: copy the panel exactly as printed. Set per to "100g" when there is a per-100g (or per-100ml) column, otherwise "serving" with servingGrams. Omit nutrients that aren't printed; give salt or sodium (in mg) as printed. Omit nutrition entirely when there's no panel photo.
@@ -150,6 +152,7 @@ function ingredient(raw: unknown): LabelIngredient | null {
     maxPercent: percent(r.maxPercent),
     inAnyOrder: r.inAnyOrder === true || undefined,
     wholeFood: r.wholeFood === true || undefined,
+    additive: r.additive === true || undefined,
     typicalPercent: percent(r.typicalPercent),
     reference,
   };

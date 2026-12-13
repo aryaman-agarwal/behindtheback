@@ -1,8 +1,20 @@
+import lp from "javascript-lp-solver";
 import type { Composition, LabelIngredient } from "./types";
 
 /** Nutrients the solver can fit against. "water" is what the panel leaves over once everything else is counted. */
 export const FIT_NUTRIENTS = ["water", "fat", "carbs", "sugars", "protein", "fibre", "salt"] as const;
 export type FitNutrient = (typeof FIT_NUTRIENTS)[number];
+
+/** Additives work in tiny doses, so a range never lets one exceed this share (fraction). Agreed as general food knowledge. */
+export const ADDITIVE_MAX_SHARE = 0.02;
+
+const ADDITIVE_NAME =
+  /emulsif|lecithin|glyceride|flavou?r|colou?r|preserv|thicken|stabili[sz]|\bgums?\b|xanthan|guar|carrageenan|pectin|sweetener|aspartame|acesulfame|sucralose|stevia|steviol|benzoate|sorbate|citrate|phosphate|phosphoric|citric acid|ascorbic|tocopherol|antioxidant|raising agent|bicarbonate|caffeine|vanillin|annatto|\be ?\d{3}[a-z]?\b/i;
+
+/** Whether an ingredient is a food additive: as the reader marked it, or by its name. */
+export function isAdditive(ing: LabelIngredient): boolean {
+  return ing.additive ?? ADDITIVE_NAME.test(ing.name);
+}
 
 /** A label value per 100g, with how far off it could be (rounding on the label, plus some slack). */
 export type Target = { value: number; sigma: number };
@@ -19,6 +31,21 @@ export type SolveResult = {
   worstMisfit: number | null;
   /** For each ingredient, the nutrients it supplies most of. */
   drivers: FitNutrient[][];
+  /** Plausible Range of each share (fractions): what the label's facts allow, never the typical-recipe guesses. */
+  ranges: ShareRange[];
+  /** The label's facts, kept so the range of a group of ingredients can be asked for too. */
+  facts: LabelFacts;
+};
+
+export type ShareRange = { min: number; max: number; feasible?: boolean };
+
+/** Everything a label proves about the shares: hard bounds, list order, and nutrient totals within tolerance. */
+export type LabelFacts = {
+  lo: number[];
+  hi: number[];
+  ordered: number[];
+  /** Per fitted nutrient: reference values per ingredient (fractions), the label's total and how far off it may be. */
+  nutrients: { per: number[]; total: number; tolerance: number }[];
 };
 
 /**
@@ -101,7 +128,61 @@ export function solveShares(ingredients: LabelIngredient[], targets: Targets | n
     });
   });
 
-  return { shares, droppedDeclared, droppedMax, worstMisfit, drivers };
+  // The label's facts: nutrient totals may be off by their rounding tolerance, widened only as far as needed
+  // for the fitted answer to count (reference compositions are themselves approximate).
+  const facts: LabelFacts = {
+    lo,
+    hi,
+    ordered,
+    nutrients: rows.map((k, idx) => ({
+      per: R[idx],
+      total: t[idx],
+      tolerance: Math.max(targets![k]!.sigma / 100, Math.abs(dot(R[idx], x) - t[idx]), Math.abs(dot(R[idx], shares) - t[idx])) + 1e-6,
+    })),
+  };
+  // General food knowledge on top of the label: additives stay tiny. Dropped if it contradicts the label.
+  const additiveCapped: LabelFacts = { ...facts, hi: facts.hi.map((h, i) => (isAdditive(ingredients[i]) && !declared.has(i) ? Math.min(h, Math.max(ADDITIVE_MAX_SHARE, shares[i])) : h)) };
+  const rangeFacts = shareRange(additiveCapped, [0]).feasible ? additiveCapped : facts;
+  const ranges = shares.map((share, i) => {
+    const r = shareRange(rangeFacts, [i]);
+    return { min: Math.min(r.min, share), max: Math.max(r.max, share) };
+  });
+
+  return { shares, droppedDeclared, droppedMax, worstMisfit, drivers, ranges, facts: rangeFacts };
+}
+
+/** The lowest and highest combined share the label's facts allow for these ingredients (two small linear programs). */
+export function shareRange(facts: LabelFacts, indices: number[]): ShareRange {
+  const members = new Set(indices);
+  const constraints: Record<string, { min?: number; max?: number }> = { total: { min: 1 - 1e-9, max: 1 + 1e-9 } };
+  const variables: Record<string, Record<string, number>> = {};
+  facts.lo.forEach((lo, i) => {
+    constraints[`box${i}`] = { min: lo, max: facts.hi[i] };
+    variables[`s${i}`] = { total: 1, [`box${i}`]: 1, objective: members.has(i) ? 1 : 0 };
+  });
+  for (let k = 1; k < facts.ordered.length; k++) {
+    const [before, after] = [facts.ordered[k - 1], facts.ordered[k]];
+    constraints[`order${k}`] = { min: -1e-9 };
+    variables[`s${before}`][`order${k}`] = 1;
+    variables[`s${after}`][`order${k}`] = -1;
+  }
+  facts.nutrients.forEach((nutrient, k) => {
+    constraints[`nutrient${k}`] = { min: nutrient.total - nutrient.tolerance, max: nutrient.total + nutrient.tolerance };
+    nutrient.per.forEach((value, i) => {
+      if (value !== 0) variables[`s${i}`][`nutrient${k}`] = value;
+    });
+  });
+  const solve = (opType: "min" | "max") => {
+    const result = lp.Solve({ optimize: "objective", opType, constraints, variables }) as { feasible: boolean; result: number };
+    return result.feasible ? clamp(result.result, 0, 1) : null;
+  };
+  const min = solve("min");
+  const max = solve("max");
+  if (min === null || max === null) {
+    const box = indices.reduce((acc, i) => ({ min: acc.min + facts.lo[i], max: Math.min(1, acc.max + facts.hi[i]) }), { min: 0, max: 0 });
+    return { ...box, feasible: false };
+  }
+  return { min, max, feasible: true };
 }
 
 /** Declared shares are shown exactly as printed. The other shares fill the rest, keeping their proportions. */

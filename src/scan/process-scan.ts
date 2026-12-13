@@ -118,7 +118,11 @@ function estimatedIngredients(reading: LabelReading, solved: SolveResult, target
         : solved.drivers[i].length > 0 && overall === "high"
           ? "high"
           : "medium";
-    return { name: ing.name, percent: percents[i], declared: declaredKept, confidence, reasons };
+    const range = {
+      min: Math.min(percents[i], Math.floor(solved.ranges[i].min * 1000) / 10),
+      max: Math.max(percents[i], Math.ceil(solved.ranges[i].max * 1000) / 10),
+    };
+    return { name: ing.name, percent: percents[i], declared: declaredKept, confidence, reasons, range };
   });
 }
 
