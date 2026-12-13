@@ -30,6 +30,18 @@ _Avoid_: Equivalent, metaphor, sugar cubes
 A share in an Ingredient Breakdown that was inferred, not declared on the label. It always carries an explanation of how it was reached.
 _Avoid_: Guess, approximation
 
+**Plausible Range**:
+The lowest and highest share an ingredient could have while still agreeing with everything its label proves: list order, printed percentages, "less than" limits and the nutrition panel within its rounding. Typical recipes never widen or narrow it.
+_Avoid_: Error bar, confidence interval, margin
+
+**Look-alike Ingredients**:
+Ingredients whose nutrition is so similar that a label can't tell their shares apart, such as dried potato, corn flour and cornstarch. Their combined share can be known even when the split between them can't.
+_Avoid_: Similar ingredients, duplicates
+
+**Container Shape**:
+The clear container a Reveal's Layers are drawn in, chosen to resemble the Product's real packaging (squat jar, can, crisp tube…) without any of its branding.
+_Avoid_: Package, jar, vessel
+
 **Real Food Twin**:
 The whole food a Product is presented as, shown beside it for comparison (for example, a potato for Pringles).
 _Avoid_: Reference food, natural version
