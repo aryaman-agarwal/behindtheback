@@ -1,6 +1,6 @@
 import { formatPercent, formatShare } from "./format";
 import { familiarComparisons, nutrientProfile, round, targetsFromPanel } from "./nutrition";
-import { LOOK_ALIKE_DISTANCE, MERGE_MIN_PERCENT, displayPrecision, precisionOf } from "./precision";
+import { BIG_LAYER_PERCENT, LOOK_ALIKE_DISTANCE, MERGE_MIN_PERCENT, displayPrecision, precisionOf } from "./precision";
 import { FIT_NUTRIENTS, referenceValue, shareRange, solveShares, type FitNutrient, type SolveResult, type Targets } from "./solver";
 import type {
   Confidence,
@@ -47,8 +47,12 @@ export async function processScan(photos: ScanPhotos, deps: ScanDeps): Promise<S
     const layers = composition ? compositionLayers(reading, nutrients) : ingredientLayers(reading, ingredients, solved, merges);
     for (const [index, layer] of layers.entries()) await progress({ state: "layer", index, layer });
 
-    const { confidence, notes: labelNotes } = overallConfidence(solved, targets);
+    const { confidence: labelConfidence, notes: labelNotes } = overallConfidence(solved, targets);
+    const confidence = badge(labelConfidence, layers);
     const notes = [...labelNotes, ...layers.filter((l) => l.merged).map(mergeNote)];
+    if (layers.some((l) => l.precision === "approximate" && !l.merged)) {
+      notes.push("Shares marked ~ are approximate: the label narrows them down but can't pin them exactly.");
+    }
     const draft: Omit<Reveal, "summary" | "shareCards"> = {
       id: deps.newId(),
       createdAt: deps.now().toISOString(),
@@ -149,12 +153,15 @@ function overallConfidence(solved: SolveResult, targets: Targets | null): { conf
   }
   if (!targets) notes.push("No nutrition panel was photographed, so these shares rest on the ingredient order alone.");
   const confidence: Confidence =
-    notes.length && (solved.droppedDeclared.length || solved.droppedMax.length || (solved.worstMisfit ?? 0) > 4)
-      ? "low"
-      : !targets || (solved.worstMisfit ?? 0) > 2
-        ? "medium"
-        : "high";
+    solved.droppedDeclared.length || solved.droppedMax.length || (solved.worstMisfit ?? 0) > 4 ? "low" : !targets ? "medium" : "high";
   return { confidence, notes };
+}
+
+/** High only when every big Layer is pinned down by the label; an approximate or merged big Layer makes it medium. */
+function badge(label: Confidence, layers: Layer[]): Confidence {
+  if (label !== "high") return label;
+  const unsure = layers.some((l) => l.percent >= BIG_LAYER_PERCENT && (l.precision === "approximate" || l.merged));
+  return unsure ? "medium" : "high";
 }
 
 /** Main-list ingredients get their own layer (up to five). Everything else, including "less than X%" groups, shares one. */

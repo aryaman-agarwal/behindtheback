@@ -4,7 +4,7 @@
 
 **Blocked by:** 03
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Pringles medium, Nutella high, Coke Zero and whole milk high
-- [ ] Ingredients-only Scan medium; contradicting label low
+- [x] Pringles medium, Nutella high, Coke Zero and whole milk high
+- [x] Ingredients-only Scan medium; contradicting label low

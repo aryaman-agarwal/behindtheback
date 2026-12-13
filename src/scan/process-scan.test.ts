@@ -81,7 +81,6 @@ describe("processScan: explanations and confidence", () => {
     const { reveal } = await revealFor(pringles);
     const oil = reveal.breakdown.ingredients.find((i) => i.name === "Vegetable oil")!;
     expect(oil.reasons.join(" ")).toMatch(/fat/i);
-    expect(reveal.breakdown.confidence).toBe("high");
   });
 
   it("relaxes a self-contradicting label instead of failing, and says so", async () => {
@@ -328,5 +327,43 @@ describe("processScan: Look-alike Ingredients", () => {
     const { reveal } = await revealFor(pringles);
     const oilLayer = reveal.breakdown.layers.find((l) => l.ingredientNames.includes("Vegetable oil"))!;
     expect(oilLayer.ingredientNames).toEqual(["Vegetable oil"]);
+  });
+});
+
+describe("processScan: confidence badge", () => {
+  const badge = async (r: Fixture | LabelReading) => (await revealFor(r)).reveal.breakdown.confidence;
+  const byId = (id: string) => referenceSet.find((f) => f.id === id)!;
+
+  it("is high when every big Layer is pinned down", async () => {
+    expect(await badge(nutella)).toBe("high");
+    expect(await badge(cokeZero)).toBe("high");
+    expect(await badge(byId("whole-milk"))).toBe("high");
+  });
+
+  it("is medium when a big Layer is only approximate", async () => {
+    expect(await badge(pringles)).toBe("medium");
+  });
+
+  it("is medium without a nutrition panel", async () => {
+    expect(await badge({ ...nutella.reading, nutrition: undefined })).toBe("medium");
+  });
+
+  it("is medium when a big Layer is merged Look-alikes, even if their total is pinned down", async () => {
+    const mix: LabelReading = {
+      productName: "Crispy coating mix",
+      productKind: "coating mix",
+      packaging: "other",
+      ingredients: [
+        { name: "Cornstarch", typicalPercent: 50, reference: { water: 8, carbs: 91 } },
+        { name: "Tapioca starch", typicalPercent: 30, reference: { water: 11, carbs: 88 } },
+        { name: "Potato starch", typicalPercent: 10, reference: { water: 9, carbs: 90 } },
+        { name: "Rice flour", typicalPercent: 5, reference: { water: 12, fat: 1.4, carbs: 80, protein: 6, fibre: 2.4 } },
+        { name: "Sugar", typicalPercent: 3, reference: { carbs: 100, sugars: 100 } },
+        { name: "Salt", typicalPercent: 1.5, reference: { salt: 100 } },
+      ],
+      nutrition: { per: { kind: "100g" }, energyKcal: 350, fat: 0.3, carbs: 86, sugars: 3, protein: 1, fibre: 0.5, salt: 1.5 },
+      twin: { kind: "none" },
+    };
+    expect(await badge(mix)).toBe("medium");
   });
 });
