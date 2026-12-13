@@ -6,6 +6,6 @@
 
 **Status:** ready-for-agent
 
-- [ ] Label-photo check reports ranges, precision and badge
-- [ ] Six label photos re-run; results recorded
+- [x] Label-photo check reports ranges, precision and badge
+- [ ] Six label photos re-run; results recorded (blocked 2026-12-13: Gemini prepaid credits depleted, every read returned 402)
 - [ ] Deployed and verified on production

@@ -5,8 +5,8 @@ import { referenceSet, type Fixture } from "./catalog";
 /** Hand-written summaries for the Showcase Products: witty, factual, no grades. */
 const summaries: Record<string, string> = {
   "pringles-original":
-    "A third potato, nearly a third oil, and the rest is a flour blend from three different plants. The potato is doing its best.",
-  ranch: "Nearly half of this bottle is vegetable oil. The buttermilk on the label is a supporting act at 15%.",
+    "About a third potato, nearly a third oil, and the rest is a flour blend from three different plants. The potato is doing its best.",
+  ranch: "Nearly half of this bottle is vegetable oil. The buttermilk on the label is a supporting act, somewhere around 15%.",
   "coffee-mate-french-vanilla":
     "Mostly water, a third sugar and a splash of soybean oil. The milk it stands in for? A pinch of milk protein, under 1%.",
   "coke-zero": "99% fizzy water. Everything that makes it taste like Coke fits in the last 1%.",
