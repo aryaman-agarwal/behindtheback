@@ -1,3 +1,4 @@
+import { guessShape } from "./container-shape";
 import { formatShare } from "./format";
 import { familiarComparisons, nutrientProfile, round, targetsFromPanel } from "./nutrition";
 import { BIG_LAYER_PERCENT, LOOK_ALIKE_DISTANCE, MERGE_MIN_PERCENT, displayPrecision, precisionOf } from "./precision";
@@ -60,6 +61,7 @@ export async function processScan(photos: ScanPhotos, deps: ScanDeps): Promise<S
         name: reading.productName,
         kind: reading.productKind,
         packaging: reading.packaging,
+        containerShape: reading.containerShape ?? guessShape(reading.productKind, reading.packaging),
         netWeightGrams: reading.netWeightGrams,
         servingGrams: reading.servingGrams,
       },

@@ -1,3 +1,4 @@
+import type { ContainerShapeChoice } from "./container-shape";
 import type { Precision } from "./precision";
 // Domain types for the Scan Processor. Vocabulary follows GLOSSARY.md.
 
@@ -59,6 +60,8 @@ export type LabelReading = {
   /** Completes "IT'S ONLY ___", e.g. "a potato chip", "ranch". */
   productKind: string;
   packaging: Packaging;
+  /** The clear container to draw the Reveal in. Missing means guessed from packaging or product type. */
+  containerShape?: ContainerShapeChoice;
   netWeightGrams?: number;
   servingGrams?: number;
   ingredients: LabelIngredient[];
@@ -159,6 +162,8 @@ export type Reveal = {
     name: string;
     kind: string;
     packaging: Packaging;
+    /** Missing on Reveals saved before Container Shapes existed: derive it from packaging. */
+    containerShape?: ContainerShapeChoice;
     netWeightGrams?: number;
     servingGrams?: number;
   };

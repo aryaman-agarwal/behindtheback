@@ -1,3 +1,4 @@
+import { CONTAINER_SHAPES, guessShape, isContainerShape, packagingForShape } from "./container-shape";
 import { ThinkingLevel } from "@google/genai";
 import { gemini } from "./gemini";
 import type {
@@ -36,6 +37,8 @@ export const readingSchema = {
     productName: { type: "string" },
     productKind: { type: "string" },
     packaging: { type: "string", enum: PACKAGING },
+    containerShape: { type: "string", enum: [...CONTAINER_SHAPES] },
+    containerShapeSeen: { type: "boolean" },
     netWeightGrams: { type: "number" },
     servingGrams: { type: "number" },
     ingredients: {
@@ -94,6 +97,7 @@ If the ingredients list can't be read (blurry, cut off, glare, not a food label)
 - productName: brand and product as printed, e.g. "Pringles Original".
 - productKind: completes the sentence "IT'S ONLY ___". Lower case, plain and slightly deflating, with "a"/"an" for countable things: "a potato chip", "ranch", "hazelnut spread", "fizzy water", "a chocolate bar".
 - packaging: the container it comes in.
+- containerShape: the closest of these clear container shapes to its real pack: squat-jar (spreads), tall-jar, can (standard drink can), slim-can, pet-bottle (plastic drink bottle), glass-bottle, squeeze-bottle (sauces), crisp-tube (stacked crisps), milk-jug, carton, tub, pouch, bag, box, glass. containerShapeSeen: true when a photo shows the pack's shape, false when you're guessing from the kind of product.
 - netWeightGrams / servingGrams: as printed (ml counts as grams for drinks). Omit when not visible.
 - ingredients: every top-level ingredient in label order. Keep compound ingredients as one entry, e.g. "milk chocolate (sugar, cocoa butter…)" becomes "Milk chocolate". name is the short ingredient name in sentence case, without its bracketed sub-ingredients or percentage: "Vegetable oil", not "Vegetable oil (corn, sunflower)".
   - declaredPercent: only when the label prints a percentage for that ingredient (e.g. "hazelnuts 13%").
@@ -122,10 +126,16 @@ export function parseReading(raw: unknown): ReadResult {
   if (ingredients.length === 0) {
     return { kind: "retake", reason: "We couldn't find an ingredients list. Try again with the list in frame." };
   }
+  const productKind = text(r.productKind)?.toLowerCase() ?? "food";
+  const statedPackaging = PACKAGING.includes(r.packaging as Packaging) ? (r.packaging as Packaging) : "other";
+  const containerShape = isContainerShape(r.containerShape)
+    ? { shape: r.containerShape, seen: r.containerShapeSeen === true }
+    : guessShape(productKind, statedPackaging);
   const reading: LabelReading = {
     productName: text(r.productName) ?? "Unnamed product",
-    productKind: text(r.productKind)?.toLowerCase() ?? "food",
-    packaging: PACKAGING.includes(r.packaging as Packaging) ? (r.packaging as Packaging) : "other",
+    productKind,
+    packaging: statedPackaging === "other" ? packagingForShape(containerShape.shape) : statedPackaging,
+    containerShape,
     netWeightGrams: positive(r.netWeightGrams),
     servingGrams: positive(r.servingGrams),
     ingredients,

@@ -48,11 +48,43 @@ describe("parseReading", () => {
     if (result.kind !== "reading") return;
     const { reading } = result;
     expect(reading.productKind).toBe("hazelnut spread");
-    expect(reading.packaging).toBe("other");
+    expect(reading.packaging).toBe("jar");
     expect(reading.ingredients.map((i) => i.name)).toEqual(["Sugar", "Hazelnuts"]);
     expect(reading.ingredients[1].declaredPercent).toBe(13);
     expect(reading.nutrition).toEqual({ per: { kind: "serving", grams: 15 }, sugars: 8.5 });
     expect(reading.twin).toEqual({ kind: "promised", name: "Hazelnuts", ingredient: "Hazelnuts" });
+  });
+
+  it("passes through a Container Shape the reader saw", () => {
+    const result = parseReading({
+      readable: true,
+      productKind: "cola",
+      packaging: "can",
+      containerShape: "slim-can",
+      containerShapeSeen: true,
+      ingredients: [{ name: "Water", typicalPercent: 100, reference: { water: 100 } }],
+    });
+    expect(result.kind === "reading" && result.reading.containerShape).toEqual({ shape: "slim-can", seen: true });
+  });
+
+  it("guesses the Container Shape from the product type when it's unknown, and derives packaging from it", () => {
+    const result = parseReading({
+      readable: true,
+      productKind: "hazelnut spread",
+      containerShape: "amphora",
+      ingredients: [{ name: "Sugar", typicalPercent: 100, reference: { carbs: 100, sugars: 100 } }],
+    });
+    expect(result.kind === "reading" && result.reading.containerShape).toEqual({ shape: "squat-jar", seen: false });
+    expect(result.kind === "reading" && result.reading.packaging).toBe("jar");
+  });
+
+  it("falls back to a plain glass when nothing hints at the shape", () => {
+    const result = parseReading({
+      readable: true,
+      productKind: "mystery product",
+      ingredients: [{ name: "Sugar", typicalPercent: 100, reference: { carbs: 100, sugars: 100 } }],
+    });
+    expect(result.kind === "reading" && result.reading.containerShape).toEqual({ shape: "glass", seen: false });
   });
 
   it("keeps the reader's additive flag", () => {

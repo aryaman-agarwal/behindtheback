@@ -4,8 +4,8 @@
 
 **Blocked by:** None (can start immediately).
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Reader schema and prompt include the shape library
-- [ ] Parser passes valid shapes, falls back for unknown ones, derives packaging
-- [ ] Reveals carry the shape; old Reveals derive it from packaging
+- [x] Reader schema and prompt include the shape library
+- [x] Parser passes valid shapes, falls back for unknown ones, derives packaging
+- [x] Reveals carry the shape; old Reveals derive it from packaging

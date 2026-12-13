@@ -394,3 +394,15 @@ describe("processScan: honest narration", () => {
     expect(prompt).toMatch(/"about"/);
   });
 });
+
+describe("processScan: Container Shape", () => {
+  it("carries the reader's Container Shape onto the Reveal", async () => {
+    const { reveal } = await revealFor({ ...nutella.reading, containerShape: { shape: "squat-jar", seen: true } });
+    expect(reveal.product.containerShape).toEqual({ shape: "squat-jar", seen: true });
+  });
+
+  it("derives a shape from the packaging when the reading has none, marked as a guess", async () => {
+    const { reveal } = await revealFor(pringles);
+    expect(reveal.product.containerShape).toEqual({ shape: "crisp-tube", seen: false });
+  });
+});
