@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { ImageResponse } from "next/og";
 import { layerFills, layerShaded } from "@/reveal/materials";
 import { layerTextures } from "./textures";
-import { formatPercent } from "@/scan/format";
+import { formatPercent, formatShare } from "@/scan/format";
 import type { Packaging, Reveal } from "@/scan/types";
 
 export type CardFormat = "portrait" | "story";
@@ -112,7 +112,7 @@ export function Container({ reveal, height, narrow, textures }: { reveal: Reveal
             {/* eslint-disable-next-line @next/next/no-img-element -- rendered by Satori, not the browser */}
             <img src={textures[i]} alt="" width={26} height={26} style={{ borderRadius: 7, border: "1px solid rgba(255,255,255,0.4)", objectFit: "cover" }} />
             <div style={{ display: "flex", flexDirection: "column" }}>
-              <div style={{ display: "flex", ...display, fontSize: 54, lineHeight: 1, color: ACCENT }}>{formatPercent(l.percent)}</div>
+              <div style={{ display: "flex", ...display, fontSize: 54, lineHeight: 1, color: ACCENT }}>{formatShare(l.percent, l.precision)}</div>
               <div style={{ display: "flex", fontSize: 22, fontWeight: 700, letterSpacing: 1, textTransform: "uppercase", color: "#e9e9ee", maxWidth: narrow ? 260 : 420 }}>
                 {l.label.length > 34 ? `${l.label.slice(0, 32)}…` : l.label}
               </div>

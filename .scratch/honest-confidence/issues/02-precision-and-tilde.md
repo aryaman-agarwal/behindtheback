@@ -4,9 +4,9 @@
 
 **Blocked by:** 01
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Precision on every Estimate and Layer, cut-offs as named constants
-- [ ] "~" shown on page, Share Cards and link previews for approximate shares
-- [ ] No driver reason on a share whose range isn't tight
-- [ ] Old Reveals display as exact
+- [x] Precision on every Estimate and Layer, cut-offs as named constants
+- [x] "~" shown on page, Share Cards and link previews for approximate shares
+- [x] No driver reason on a share whose range isn't tight
+- [x] Old Reveals display as exact

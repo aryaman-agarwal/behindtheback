@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { showcaseIds, showcaseReveal } from "@/showcase";
-import { formatPercent } from "@/scan/format";
+import { formatShare } from "@/scan/format";
 
 export default async function Home() {
   const reveals = (await Promise.all(showcaseIds.map(showcaseReveal))).filter((r) => r !== null);
@@ -22,7 +22,7 @@ export default async function Home() {
               <Link href={`/r/${r.id}`} className="home-card">
                 <span className="home-card-kind">{r.product.kind}</span>
                 <span className="home-card-top">
-                  {formatPercent(top.percent)} {top.label.toLowerCase()}
+                  {formatShare(top.percent, top.precision)} {top.label.toLowerCase()}
                 </span>
                 <span className="home-card-name">{r.product.name}</span>
               </Link>

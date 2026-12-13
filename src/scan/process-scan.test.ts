@@ -233,3 +233,41 @@ describe("processScan: Plausible Ranges", () => {
     for (const ing of reveal.breakdown.ingredients) expect(ing.range, ing.name).toBeDefined();
   });
 });
+
+describe("processScan: precision", () => {
+  const ingredient = (r: Reveal, name: string) => r.breakdown.ingredients.find((i) => i.name === name)!;
+  const layer = (r: Reveal, name: string) => r.breakdown.layers.find((l) => l.ingredientNames.includes(name))!;
+
+  it("marks shares the label pins down as exact", async () => {
+    const { reveal } = await revealFor(pringles);
+    expect(ingredient(reveal, "Vegetable oil").precision).toBe("exact");
+    expect(layer(reveal, "Vegetable oil").precision).toBe("exact");
+  });
+
+  it("marks shares the label can't pin down as approximate", async () => {
+    const { reveal } = await revealFor(pringles);
+    expect(ingredient(reveal, "Dried potatoes").precision).not.toBe("exact");
+    expect(layer(reveal, "Dried potatoes").precision).toBe("approximate");
+  });
+
+  it("keeps declared shares exact", async () => {
+    const { reveal } = await revealFor(nutella);
+    expect(ingredient(reveal, "Hazelnuts").precision).toBe("exact");
+    for (const l of reveal.breakdown.layers) expect(l.precision, l.label).toBe("exact");
+  });
+
+  it("never claims a nutrient comes from an ingredient whose share isn't pinned down", async () => {
+    const { reveal } = await revealFor(pringles);
+    expect(ingredient(reveal, "Dried potatoes").reasons.join(" ")).not.toMatch(/comes mostly from this/);
+    expect(ingredient(reveal, "Dried potatoes").confidence).not.toBe("high");
+  });
+
+  it("gives whole-food composition layers as exact", async () => {
+    const { reveal } = await revealFor(wholeMilkReading());
+    for (const l of reveal.breakdown.layers) expect(l.precision, l.label).toBe("exact");
+  });
+});
+
+function wholeMilkReading() {
+  return referenceSet.find((f) => f.id === "whole-milk")!.reading;
+}

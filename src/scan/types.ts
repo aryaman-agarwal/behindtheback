@@ -1,3 +1,4 @@
+import type { Precision } from "./precision";
 // Domain types for the Scan Processor. Vocabulary follows GLOSSARY.md.
 
 /** Grams (or kcal for energy) per 100g, for each nutrient we track. */
@@ -105,6 +106,8 @@ export type EstimatedIngredient = {
   reasons: string[];
   /** Plausible Range in percent: what the label's facts allow. Missing on Reveals saved before ranges existed. */
   range?: { min: number; max: number };
+  /** How firmly the label pins the share down. Missing means exact (Reveals saved before precision existed). */
+  precision?: Precision;
 };
 
 /** What a Layer looks like it's made of, so the container can be drawn (and later textured) to match. */
@@ -123,7 +126,14 @@ export type Material =
   | "additive"
   | "mixed";
 
-export type Layer = { label: string; percent: number; ingredientNames: string[]; material: Material };
+export type Layer = {
+  label: string;
+  percent: number;
+  ingredientNames: string[];
+  material: Material;
+  /** "approximate" shares are shown with "~". Missing means exact. */
+  precision?: "exact" | "approximate";
+};
 
 export type NutrientProfile = {
   per100g: Required<Omit<Composition, "water">> & { energyKcal: number };

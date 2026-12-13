@@ -1,5 +1,5 @@
 import type { Layer, Packaging } from "@/scan/types";
-import { formatPercent } from "@/scan/format";
+import { formatShare } from "@/scan/format";
 import { layerFills, layerShaded, materialTexture } from "./materials";
 
 type Shape = { outline: string; top: number; bottom: number; cap?: { x: number; y: number; w: number; h: number } };
@@ -83,7 +83,7 @@ export function ContainerVisual({ id, layers, packaging, animate = true, partial
   const fills = layerFills(layers);
   const shaded = layerShaded(layers);
   const clipId = `clip-${id}`;
-  const description = layers.map((l) => `${formatPercent(l.percent)} ${l.label}`).join(", ");
+  const description = layers.map((l) => `${formatShare(l.percent, l.precision)} ${l.label}`).join(", ");
 
   return (
     <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Estimated share by weight: ${description}`} className="container-visual">
@@ -141,7 +141,7 @@ export function ContainerVisual({ id, layers, packaging, animate = true, partial
             <path d={`M${RIGHT_EDGE - 4} ${centre} H${RIGHT_EDGE + 8} L${RIGHT_EDGE + 22} ${y + 8} H${RIGHT_EDGE + 30}`} fill="none" stroke="rgba(255,255,255,0.6)" strokeWidth="1" />
             <circle cx={RIGHT_EDGE - 4} cy={centre} r="2" fill="#fff" />
             <text x={RIGHT_EDGE + 34} y={y + 15} className="label-percent">
-              {formatPercent(layer.percent)}
+              {formatShare(layer.percent, layer.precision)}
             </text>
             {names[i].map((line, j) => (
               <text key={j} x={RIGHT_EDGE + 34} y={y + 30 + j * 13} className="label-name">

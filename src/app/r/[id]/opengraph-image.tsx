@@ -3,7 +3,7 @@ import { getReveal } from "@/reveal/get-reveal";
 import { showcaseIds } from "@/showcase";
 import { layerFills } from "@/reveal/materials";
 import { layerTextures } from "@/share-card/textures";
-import { formatPercent } from "@/scan/format";
+import { formatShare } from "@/scan/format";
 
 export const alt = "Estimated share by weight of what's inside";
 export const size = { width: 1200, height: 630 };
@@ -43,7 +43,7 @@ export default async function Image({ params }: { params: Promise<{ id: string }
           <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
             {layers.slice(0, 6).map((l) => (
               <div key={l.label} style={{ display: "flex", flexDirection: "column" }}>
-                <div style={{ fontSize: 34, fontWeight: 800, color: "#3fd0ff" }}>{formatPercent(l.percent)}</div>
+                <div style={{ fontSize: 34, fontWeight: 800, color: "#3fd0ff" }}>{formatShare(l.percent, l.precision)}</div>
                 <div style={{ fontSize: 18, textTransform: "uppercase", color: "#e9e9ee" }}>{l.label.slice(0, 26)}</div>
               </div>
             ))}

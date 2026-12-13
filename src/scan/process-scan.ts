@@ -1,6 +1,7 @@
 import { formatPercent } from "./format";
 import { familiarComparisons, nutrientProfile, round, targetsFromPanel } from "./nutrition";
-import { solveShares, type FitNutrient, type SolveResult, type Targets } from "./solver";
+import { displayPrecision, precisionOf } from "./precision";
+import { shareRange, solveShares, type FitNutrient, type SolveResult, type Targets } from "./solver";
 import type {
   Confidence,
   EstimatedIngredient,
@@ -40,7 +41,7 @@ export async function processScan(photos: ScanPhotos, deps: ScanDeps): Promise<S
     const ingredients = estimatedIngredients(reading, solved, targets);
     const nutrients = nutrientProfile(reading.nutrition, reading.ingredients, solved.shares);
     const composition = isWholeFood(reading, solved.shares);
-    const layers = composition ? compositionLayers(reading, nutrients) : ingredientLayers(reading, ingredients);
+    const layers = composition ? compositionLayers(reading, nutrients) : ingredientLayers(reading, ingredients, solved);
     for (const [index, layer] of layers.entries()) await progress({ state: "layer", index, layer });
 
     const { confidence, notes } = overallConfidence(solved, targets);
@@ -94,7 +95,12 @@ function estimatedIngredients(reading: LabelReading, solved: SolveResult, target
     if (solved.droppedDeclared.includes(i)) {
       reasons.push(`The label says ${ing.declaredPercent}%, but that doesn't fit its other figures, so this is our estimate.`);
     }
-    for (const k of solved.drivers[i]) reasons.push(driverReason(k, targets![k]!.value));
+    const range = {
+      min: Math.min(percents[i], Math.floor(solved.ranges[i].min * 1000) / 10),
+      max: Math.max(percents[i], Math.ceil(solved.ranges[i].max * 1000) / 10),
+    };
+    const precision = precisionOf(range, declaredKept);
+    if (precision === "exact") for (const k of solved.drivers[i]) reasons.push(driverReason(k, targets![k]!.value));
     if (!ing.inAnyOrder) {
       const position = orderedNames.length;
       if (!declaredKept) {
@@ -115,14 +121,10 @@ function estimatedIngredients(reading: LabelReading, solved: SolveResult, target
       ? "high"
       : overall === "low"
         ? "low"
-        : solved.drivers[i].length > 0 && overall === "high"
+        : precision === "exact" && overall === "high"
           ? "high"
           : "medium";
-    const range = {
-      min: Math.min(percents[i], Math.floor(solved.ranges[i].min * 1000) / 10),
-      max: Math.max(percents[i], Math.ceil(solved.ranges[i].max * 1000) / 10),
-    };
-    return { name: ing.name, percent: percents[i], declared: declaredKept, confidence, reasons, range };
+    return { name: ing.name, percent: percents[i], declared: declaredKept, confidence, reasons, range, precision };
   });
 }
 
@@ -152,7 +154,7 @@ function overallConfidence(solved: SolveResult, targets: Targets | null): { conf
 }
 
 /** Main-list ingredients get their own layer (up to five). Everything else, including "less than X%" groups, shares one. */
-function ingredientLayers(reading: LabelReading, ingredients: EstimatedIngredient[]): Layer[] {
+function ingredientLayers(reading: LabelReading, ingredients: EstimatedIngredient[], solved: SolveResult): Layer[] {
   const own: EstimatedIngredient[] = [];
   const rest: EstimatedIngredient[] = [];
   ingredients.forEach((ing, i) => {
@@ -163,12 +165,22 @@ function ingredientLayers(reading: LabelReading, ingredients: EstimatedIngredien
     const source = reading.ingredients.find((i) => i.name === name)!;
     return materialFor(source.name, source.reference);
   };
-  const layers: Layer[] = own.map((ing) => ({ label: ing.name, percent: ing.percent, ingredientNames: [ing.name], material: materialOf(ing.name) }));
+  const layers: Layer[] = own.map((ing) => ({
+    label: ing.name,
+    percent: ing.percent,
+    ingredientNames: [ing.name],
+    material: materialOf(ing.name),
+    precision: displayPrecision(ing.precision),
+  }));
   if (rest.length) {
     const names = rest.map((r) => r.name);
     const pair = names.length === 2 ? `${names[0]} & ${names[1].toLowerCase()}` : `${names[0]}, ${names[1]?.toLowerCase()} + more`;
     const label = names.length === 1 ? names[0] : pair.length <= 28 ? pair : `${names[0]} + more`;
-    layers.push({ label, percent: round(rest.reduce((s, r) => s + r.percent, 0), 2), ingredientNames: names, material: "mixed" });
+    const percent = round(rest.reduce((s, r) => s + r.percent, 0), 2);
+    const indices = rest.map((r) => ingredients.indexOf(r));
+    const range = shareRange(solved.facts, indices);
+    const precision = displayPrecision(precisionOf({ min: Math.min(percent, range.min * 100), max: Math.max(percent, range.max * 100) }));
+    layers.push({ label, percent, ingredientNames: names, material: "mixed", precision });
   }
   return layers;
 }
@@ -210,7 +222,7 @@ function compositionLayers(reading: LabelReading, nutrients: NutrientProfile): L
     Fibre: "fibre",
     "Minerals & more": "mineral",
   };
-  return labels.map((label, i) => ({ label, percent: values[i], ingredientNames: [], material: materials[label] }));
+  return labels.map((label, i) => ({ label, percent: values[i], ingredientNames: [], material: materials[label], precision: "exact" as const }));
 }
 
 /** Guess what an ingredient looks like from its name and composition. */

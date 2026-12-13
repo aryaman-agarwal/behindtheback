@@ -9,7 +9,7 @@ import { RevealCarousel } from "@/reveal/reveal-carousel";
 import { Comparisons } from "@/reveal/comparisons";
 import { ShareCardActions } from "@/reveal/share-card-actions";
 import { ShareButton } from "@/reveal/share-button";
-import { formatPercent, rangeSentence } from "@/scan/format";
+import { formatPercent, formatShare, rangeSentence } from "@/scan/format";
 import type { Confidence, Reveal } from "@/scan/types";
 
 export async function generateStaticParams() {
@@ -20,7 +20,7 @@ export async function generateMetadata({ params }: PageProps<"/r/[id]">): Promis
   const { id } = await params;
   const reveal = await getReveal(id);
   if (!reveal) return { title: "Reveal not found" };
-  const top = reveal.breakdown.layers.slice(0, 3).map((l) => `${formatPercent(l.percent)} ${l.label.toLowerCase()}`);
+  const top = reveal.breakdown.layers.slice(0, 3).map((l) => `${formatShare(l.percent, l.precision)} ${l.label.toLowerCase()}`);
   return {
     title: `It's only ${reveal.product.kind}: ${reveal.product.name}`,
     description: `${top.join(", ")}. Estimated share by weight.`,
@@ -97,7 +97,7 @@ async function RevealView({ params }: { params: PageProps<"/r/[id]">["params"] }
             {breakdown.ingredients.map((ing) => (
               <div key={ing.name}>
                 <dt>
-                  {ing.name} · {formatPercent(ing.percent)} <ConfidenceBadge confidence={ing.confidence} />
+                  {ing.name} · {formatShare(ing.percent, ing.precision)} <ConfidenceBadge confidence={ing.confidence} />
                 </dt>
                 {ing.reasons.map((r) => (
                   <dd key={r}>{r}</dd>
@@ -136,7 +136,7 @@ function IngredientBars({ reveal }: { reveal: Reveal }) {
           <span className="bar-track" aria-hidden="true">
             <span className="bar-fill" style={{ inlineSize: `${Math.max(0.8, (ing.percent / max) * 100)}%` }} />
           </span>
-          <span className="bar-value">{formatPercent(ing.percent)}</span>
+          <span className="bar-value">{formatShare(ing.percent, ing.precision)}</span>
         </li>
       ))}
     </ol>

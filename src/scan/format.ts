@@ -14,3 +14,8 @@ export function rangeSentence(range: { min: number; max: number } | undefined, d
   if (!range || declared || range.max - range.min < 1) return null;
   return `The label allows anywhere from ${formatPercent(range.min)} to ${formatPercent(range.max)}.`;
 }
+
+/** A share as shown: "35%" when the label pins it down, "~43%" when it's approximate. */
+export function formatShare(percent: number, precision?: string): string {
+  return `${precision && precision !== "exact" ? "~" : ""}${formatPercent(percent)}`;
+}
