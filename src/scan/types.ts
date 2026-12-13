@@ -133,6 +133,8 @@ export type Layer = {
   material: Material;
   /** "approximate" shares are shown with "~". Missing means exact. */
   precision?: "exact" | "approximate";
+  /** Look-alike Ingredients shown as one Layer because the label can't separate them. */
+  merged?: boolean;
 };
 
 export type NutrientProfile = {

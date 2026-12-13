@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { processScan } from "./process-scan";
+import { materialFor, processScan } from "./process-scan";
 import type { LabelReading, ReadResult, Reveal, ScanDeps, ScanPhotos, ScanProgress } from "./types";
 import { cokeZero, nutella, pringles, referenceSet, type Fixture } from "@/showcase/catalog";
 
@@ -271,3 +271,62 @@ describe("processScan: precision", () => {
 function wholeMilkReading() {
   return referenceSet.find((f) => f.id === "whole-milk")!.reading;
 }
+
+describe("processScan: Look-alike Ingredients", () => {
+  const starchMix: LabelReading = {
+    productName: "Crispy coating mix",
+    productKind: "coating mix",
+    packaging: "other",
+    ingredients: [
+      { name: "Cornstarch", typicalPercent: 50, reference: { water: 8, carbs: 91 } },
+      { name: "Tapioca starch", typicalPercent: 30, reference: { water: 11, carbs: 88 } },
+      { name: "Potato starch", typicalPercent: 10, reference: { water: 9, carbs: 90 } },
+      { name: "Rice flour", typicalPercent: 5, reference: { water: 12, fat: 1.4, carbs: 80, protein: 6, fibre: 2.4 } },
+      { name: "Sugar", typicalPercent: 3, reference: { carbs: 100, sugars: 100 } },
+      { name: "Salt", typicalPercent: 1.5, reference: { salt: 100 } },
+      { name: "Xanthan gum", typicalPercent: 0.5, reference: { carbs: 80, fibre: 80 } },
+    ],
+    nutrition: { per: { kind: "100g" }, energyKcal: 350, fat: 0.3, carbs: 86, sugars: 3, protein: 1, fibre: 0.5, salt: 1.5 },
+    twin: { kind: "none" },
+  };
+
+  it("merges look-alikes the label can't separate into one Layer it can stand behind", async () => {
+    const { reveal } = await revealFor(starchMix);
+    const merged = reveal.breakdown.layers[0];
+    expect(merged.label).toBe("Cornstarch & starches");
+    expect(merged.ingredientNames).toEqual(["Cornstarch", "Tapioca starch", "Potato starch"]);
+    expect(merged.material).toBe("starch");
+    expect(merged.precision).toBe("exact");
+    const members = reveal.breakdown.ingredients.filter((i) => merged.ingredientNames.includes(i.name));
+    expect(Math.abs(merged.percent - sum(members.map((m) => m.percent)))).toBeLessThan(0.05);
+  });
+
+  it("explains the merge: who the look-alikes are, and that the split is from typical recipes", async () => {
+    const { reveal } = await revealFor(starchMix);
+    const cornstarch = reveal.breakdown.ingredients.find((i) => i.name === "Cornstarch")!;
+    expect(cornstarch.reasons.join(" ")).toMatch(/can't tell this apart from tapioca starch and potato starch/);
+    expect(cornstarch.reasons.join(" ")).toMatch(/typical recipes/);
+    expect(reveal.breakdown.notes.join(" ")).toMatch(/Cornstarch & starches/);
+  });
+
+  it("keeps pinned-down and small ingredients as their own Layers", async () => {
+    const { reveal } = await revealFor(starchMix);
+    expect(reveal.breakdown.layers.map((l) => l.label)).toContain("Rice flour");
+  });
+
+  it("never merges unlike ingredients", async () => {
+    for (const fixture of [...referenceSet.map((f) => f.reading), starchMix]) {
+      const { reveal } = await revealFor(fixture);
+      for (const l of reveal.breakdown.layers.filter((l) => l.material !== "mixed" && l.ingredientNames.length > 1)) {
+        const materials = new Set(l.ingredientNames.map((n) => {
+          const ing = fixture.ingredients.find((i) => i.name === n)!;
+          return materialFor(ing.name, ing.reference);
+        }));
+        expect([...materials], l.label).toEqual([l.material]);
+      }
+    }
+    const { reveal } = await revealFor(pringles);
+    const oilLayer = reveal.breakdown.layers.find((l) => l.ingredientNames.includes("Vegetable oil"))!;
+    expect(oilLayer.ingredientNames).toEqual(["Vegetable oil"]);
+  });
+});

@@ -1,11 +1,12 @@
-import { formatPercent } from "./format";
+import { formatPercent, formatShare } from "./format";
 import { familiarComparisons, nutrientProfile, round, targetsFromPanel } from "./nutrition";
-import { displayPrecision, precisionOf } from "./precision";
-import { shareRange, solveShares, type FitNutrient, type SolveResult, type Targets } from "./solver";
+import { LOOK_ALIKE_DISTANCE, MERGE_MIN_PERCENT, displayPrecision, precisionOf } from "./precision";
+import { FIT_NUTRIENTS, referenceValue, shareRange, solveShares, type FitNutrient, type SolveResult, type Targets } from "./solver";
 import type {
   Confidence,
   EstimatedIngredient,
   Composition,
+  LabelIngredient,
   LabelReading,
   Layer,
   Material,
@@ -38,13 +39,16 @@ export async function processScan(photos: ScanPhotos, deps: ScanDeps): Promise<S
     await progress({ state: "solving" });
     const targets = reading.nutrition ? targetsFromPanel(reading.nutrition) : null;
     const solved = solveShares(reading.ingredients, targets);
-    const ingredients = estimatedIngredients(reading, solved, targets);
+    const estimated = estimatedIngredients(reading, solved, targets);
+    const merges = lookAlikeMerges(reading, estimated);
+    const ingredients = explainLookAlikes(reading, estimated, merges);
     const nutrients = nutrientProfile(reading.nutrition, reading.ingredients, solved.shares);
     const composition = isWholeFood(reading, solved.shares);
-    const layers = composition ? compositionLayers(reading, nutrients) : ingredientLayers(reading, ingredients, solved);
+    const layers = composition ? compositionLayers(reading, nutrients) : ingredientLayers(reading, ingredients, solved, merges);
     for (const [index, layer] of layers.entries()) await progress({ state: "layer", index, layer });
 
-    const { confidence, notes } = overallConfidence(solved, targets);
+    const { confidence, notes: labelNotes } = overallConfidence(solved, targets);
+    const notes = [...labelNotes, ...layers.filter((l) => l.merged).map(mergeNote)];
     const draft: Omit<Reveal, "summary" | "shareCards"> = {
       id: deps.newId(),
       createdAt: deps.now().toISOString(),
@@ -154,24 +158,34 @@ function overallConfidence(solved: SolveResult, targets: Targets | null): { conf
 }
 
 /** Main-list ingredients get their own layer (up to five). Everything else, including "less than X%" groups, shares one. */
-function ingredientLayers(reading: LabelReading, ingredients: EstimatedIngredient[], solved: SolveResult): Layer[] {
-  const own: EstimatedIngredient[] = [];
+function ingredientLayers(reading: LabelReading, ingredients: EstimatedIngredient[], solved: SolveResult, merges: number[][]): Layer[] {
+  const layers: Layer[] = [];
   const rest: EstimatedIngredient[] = [];
+  const mergedAt = new Map(merges.map((run) => [run[0], run]));
+  const inMerge = new Set(merges.flat());
   ingredients.forEach((ing, i) => {
-    if (!reading.ingredients[i].inAnyOrder && own.length < MAX_OWN_LAYERS) own.push(ing);
-    else rest.push(ing);
+    const run = mergedAt.get(i);
+    if (inMerge.has(i) && !run) return;
+    if (reading.ingredients[i].inAnyOrder || layers.length >= MAX_OWN_LAYERS) {
+      rest.push(...(run ?? [i]).map((j) => ingredients[j]));
+      return;
+    }
+    const material = materialFor(reading.ingredients[i].name, reading.ingredients[i].reference);
+    if (!run) {
+      layers.push({ label: ing.name, percent: ing.percent, ingredientNames: [ing.name], material, precision: displayPrecision(ing.precision) });
+      return;
+    }
+    const percent = round(run.reduce((s, j) => s + ingredients[j].percent, 0), 2);
+    const range = shareRange(solved.facts, run);
+    layers.push({
+      label: `${ing.name} & ${FAMILY[material]}`,
+      percent,
+      ingredientNames: run.map((j) => ingredients[j].name),
+      material,
+      precision: displayPrecision(precisionOf({ min: Math.min(percent, range.min * 100), max: Math.max(percent, range.max * 100) })),
+      merged: true,
+    });
   });
-  const materialOf = (name: string) => {
-    const source = reading.ingredients.find((i) => i.name === name)!;
-    return materialFor(source.name, source.reference);
-  };
-  const layers: Layer[] = own.map((ing) => ({
-    label: ing.name,
-    percent: ing.percent,
-    ingredientNames: [ing.name],
-    material: materialOf(ing.name),
-    precision: displayPrecision(ing.precision),
-  }));
   if (rest.length) {
     const names = rest.map((r) => r.name);
     const pair = names.length === 2 ? `${names[0]} & ${names[1].toLowerCase()}` : `${names[0]}, ${names[1]?.toLowerCase()} + more`;
@@ -183,6 +197,69 @@ function ingredientLayers(reading: LabelReading, ingredients: EstimatedIngredien
     layers.push({ label, percent, ingredientNames: names, material: "mixed", precision });
   }
   return layers;
+}
+
+/** The family word a merged Layer is named with ("Dried potatoes & starches"). Only these Materials merge. */
+const FAMILY: Partial<Record<Material, string>> = {
+  starch: "starches",
+  sugar: "sugars",
+  oil: "oils",
+  dairy: "dairy",
+  protein: "proteins",
+  nut: "nuts",
+  fibre: "fibres",
+  cocoa: "cocoa",
+};
+
+function lookAlike(a: LabelIngredient, b: LabelIngredient): boolean {
+  const material = materialFor(a.name, a.reference);
+  if (!FAMILY[material] || material !== materialFor(b.name, b.reference)) return false;
+  const distance = FIT_NUTRIENTS.reduce((s, k) => s + Math.abs(referenceValue(a.reference, k) - referenceValue(b.reference, k)), 0);
+  return distance <= LOOK_ALIKE_DISTANCE;
+}
+
+/**
+ * Runs of neighbouring Look-alike Ingredients the label can't separate: each run becomes one Layer.
+ * Only ingredients of 5% or more that the label doesn't pin down take part, and a run needs one whose range is unknowable.
+ */
+function lookAlikeMerges(reading: LabelReading, ingredients: EstimatedIngredient[]): number[][] {
+  const runs: number[][] = [];
+  let run: number[] = [];
+  const flush = () => {
+    if (run.length >= 2 && run.some((i) => ingredients[i].precision === "unknowable")) runs.push(run);
+    run = [];
+  };
+  ingredients.forEach((ing, i) => {
+    const source = reading.ingredients[i];
+    const eligible = !source.inAnyOrder && !ing.declared && ing.percent >= MERGE_MIN_PERCENT && ing.precision !== "exact";
+    if (!eligible) return flush();
+    if (run.length && !lookAlike(reading.ingredients[run[0]], source)) flush();
+    run.push(i);
+  });
+  flush();
+  return runs;
+}
+
+/** Says which ingredients the label can't tell apart, and that a merged Layer's split comes from typical recipes. */
+function explainLookAlikes(reading: LabelReading, ingredients: EstimatedIngredient[], merges: number[][]): EstimatedIngredient[] {
+  return ingredients.map((ing, i) => {
+    if (ing.precision === "exact" || ing.precision === undefined) return ing;
+    const run = merges.find((r) => r.includes(i));
+    const others = run
+      ? run.filter((j) => j !== i)
+      : reading.ingredients.flatMap((other, j) => (j !== i && !ingredients[j].declared && lookAlike(reading.ingredients[i], other) ? [j] : []));
+    if (!others.length) return ing;
+    const names = others.map((j) => ingredients[j].name.toLowerCase());
+    const shown = names.length > 3 ? [...names.slice(0, 3), "others"] : names;
+    const list = shown.length > 1 ? `${shown.slice(0, -1).join(", ")} and ${shown[shown.length - 1]}` : shown[0];
+    const reasons = [...ing.reasons, `The label can't tell this apart from ${list}: they have almost the same nutrition.`];
+    if (run) reasons.push("How they divide between them is estimated from typical recipes.");
+    return { ...ing, reasons };
+  });
+}
+
+function mergeNote(layer: Layer): string {
+  return `${layer.label}: the label pins down ${formatShare(layer.percent, layer.precision)} together, but not how it divides between ${layer.ingredientNames.map((n) => n.toLowerCase()).join(", ")}.`;
 }
 
 function isWholeFood(reading: LabelReading, shares: number[]): boolean {

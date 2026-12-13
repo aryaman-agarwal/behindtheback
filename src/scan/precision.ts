@@ -20,3 +20,5 @@ export function precisionOf(range: { min: number; max: number } | undefined, dec
 export function displayPrecision(p: Precision | undefined): "exact" | "approximate" {
   return p === undefined || p === "exact" ? "exact" : "approximate";
 }
+/** Two ingredients of the same Material whose compositions differ by at most this many grams per 100g (summed) are Look-alikes. */
+export const LOOK_ALIKE_DISTANCE = 40;

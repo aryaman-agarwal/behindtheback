@@ -4,8 +4,8 @@
 
 **Blocked by:** 02
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Pringles (hand-checked reading) either merges its starches or shows "~"; oil, sugar and milk powder never merge with starches
-- [ ] Look-alike reason names the other ingredients
-- [ ] Top-five and "+ more" rules still apply after merging
+- [x] Pringles (hand-checked reading) either merges its starches or shows "~"; oil, sugar and milk powder never merge with starches
+- [x] Look-alike reason names the other ingredients
+- [x] Top-five and "+ more" rules still apply after merging
