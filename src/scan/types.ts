@@ -172,7 +172,17 @@ export type Reveal = {
   };
   nutrients: NutrientProfile | null;
   comparisons: { wholePack: FamiliarComparison[] | null; perServing: FamiliarComparison[] | null };
-  twin: { kind: "promised"; name: string; promisedIngredient: string; promisedPercent: number } | { kind: "homemade"; name: string } | null;
+  twin:
+    | {
+        kind: "promised";
+        name: string;
+        promisedIngredient: string;
+        promisedPercent: number;
+        /** "approximate" when the label can't pin the promised ingredient down. Missing means exact. */
+        promisedPrecision?: "exact" | "approximate";
+      }
+    | { kind: "homemade"; name: string }
+    | null;
   summary: { text: string; source: "narrator" | "template" };
   shareCards: ShareCards | null;
 };

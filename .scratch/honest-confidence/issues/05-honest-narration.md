@@ -4,8 +4,8 @@
 
 **Blocked by:** 02
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Template summary prefixes approximate numbers
-- [ ] Narration facts include precision; prompt forbids stating guessed splits as fact
-- [ ] Twin share shows "~" when approximate
+- [x] Template summary prefixes approximate numbers
+- [x] Narration facts include precision; prompt forbids stating guessed splits as fact
+- [x] Twin share shows "~" when approximate

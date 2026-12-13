@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { ImageResponse } from "next/og";
 import { layerFills, layerShaded } from "@/reveal/materials";
 import { layerTextures } from "./textures";
-import { formatPercent, formatShare } from "@/scan/format";
+import { formatShare } from "@/scan/format";
 import type { Packaging, Reveal } from "@/scan/types";
 
 export type CardFormat = "portrait" | "story";
@@ -72,7 +72,7 @@ function Card({ reveal, format, photo, textures }: { reveal: Reveal; format: Car
 
 function twinLine(reveal: Reveal): string | null {
   const twin = reveal.twin;
-  if (twin?.kind === "promised") return `${twin.name} on the front: ${formatPercent(twin.promisedPercent)} of what's inside.`;
+  if (twin?.kind === "promised") return `${twin.name} on the front: ${formatShare(twin.promisedPercent, twin.promisedPrecision)} of what's inside.`;
   if (twin?.kind === "homemade") return `Real Food Twin: ${twin.name}.`;
   return null;
 }

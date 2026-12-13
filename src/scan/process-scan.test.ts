@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { materialFor, processScan } from "./process-scan";
+import { narrationPrompt } from "./gemini-narrator";
 import type { LabelReading, ReadResult, Reveal, ScanDeps, ScanPhotos, ScanProgress } from "./types";
 import { cokeZero, nutella, pringles, referenceSet, type Fixture } from "@/showcase/catalog";
 
@@ -365,5 +366,31 @@ describe("processScan: confidence badge", () => {
       twin: { kind: "none" },
     };
     expect(await badge(mix)).toBe("medium");
+  });
+});
+
+describe("processScan: honest narration", () => {
+  const failingNarrator = { narrator: { narrate: async () => Promise.reject(new Error("model down")) } };
+
+  it("marks approximate numbers in the template summary", async () => {
+    const { reveal } = await revealFor(pringles, failingNarrator);
+    expect(reveal.summary.text).toMatch(/~\d+% dried potatoes/i);
+    expect(reveal.summary.text).toMatch(/[^~]\d+% vegetable oil/i);
+  });
+
+  it("gives the Real Food Twin's share the same precision as its ingredient", async () => {
+    const { reveal } = await revealFor(pringles, failingNarrator);
+    expect(reveal.twin).toMatchObject({ kind: "promised", promisedPrecision: "approximate" });
+    expect(reveal.summary.text).toMatch(/on the front\? ~\d+%/);
+    const { reveal: spread } = await revealFor(nutella);
+    expect(spread.twin).toMatchObject({ kind: "promised", promisedPrecision: "exact" });
+  });
+
+  it("tells the Narrator which numbers are approximate and how to say them", async () => {
+    let prompt = "";
+    await revealFor(pringles, { narrator: { narrate: async (facts) => ((prompt = narrationPrompt(facts)), "ok") } });
+    expect(prompt).toMatch(/Dried potatoes: ~\d+% \(approximate\)/);
+    expect(prompt).toMatch(/Vegetable oil: \d+%\n/);
+    expect(prompt).toMatch(/"about"/);
   });
 });

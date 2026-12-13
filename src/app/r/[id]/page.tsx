@@ -9,7 +9,7 @@ import { RevealCarousel } from "@/reveal/reveal-carousel";
 import { Comparisons } from "@/reveal/comparisons";
 import { ShareCardActions } from "@/reveal/share-card-actions";
 import { ShareButton } from "@/reveal/share-button";
-import { formatPercent, formatShare, rangeSentence } from "@/scan/format";
+import { formatShare, rangeSentence } from "@/scan/format";
 import type { Confidence, Reveal } from "@/scan/types";
 
 export async function generateStaticParams() {
@@ -151,9 +151,9 @@ function Twin({ twin }: { twin: Reveal["twin"] }) {
         <>
           <p className="twin-kicker">The real food on the pack</p>
           <p className="twin-line">
-            <strong>{twin.name}</strong>: {formatPercent(twin.promisedPercent)} of what&apos;s inside
+            <strong>{twin.name}</strong>: {formatShare(twin.promisedPercent, twin.promisedPrecision)} of what&apos;s inside
           </p>
-          <div className="twin-meter" role="img" aria-label={`${formatPercent(twin.promisedPercent)} ${twin.promisedIngredient}`}>
+          <div className="twin-meter" role="img" aria-label={`${formatShare(twin.promisedPercent, twin.promisedPrecision)} ${twin.promisedIngredient}`}>
             <span style={{ inlineSize: `${Math.max(1, twin.promisedPercent)}%` }} />
           </div>
         </>

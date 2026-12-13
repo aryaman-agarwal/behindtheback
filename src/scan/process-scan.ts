@@ -1,4 +1,4 @@
-import { formatPercent, formatShare } from "./format";
+import { formatShare } from "./format";
 import { familiarComparisons, nutrientProfile, round, targetsFromPanel } from "./nutrition";
 import { BIG_LAYER_PERCENT, LOOK_ALIKE_DISTANCE, MERGE_MIN_PERCENT, displayPrecision, precisionOf } from "./precision";
 import { FIT_NUTRIENTS, referenceValue, shareRange, solveShares, type FitNutrient, type SolveResult, type Targets } from "./solver";
@@ -331,15 +331,21 @@ function twinFor(reading: LabelReading, ingredients: EstimatedIngredient[]): Rev
   if (twin.kind === "homemade") return { kind: "homemade", name: twin.name };
   const match = ingredients.find((i) => i.name.toLowerCase() === twin.ingredient.toLowerCase());
   if (!match) return { kind: "homemade", name: twin.name };
-  return { kind: "promised", name: twin.name, promisedIngredient: match.name, promisedPercent: match.percent };
+  return {
+    kind: "promised",
+    name: twin.name,
+    promisedIngredient: match.name,
+    promisedPercent: match.percent,
+    promisedPrecision: displayPrecision(match.precision),
+  };
 }
 
 export function templateSummary(facts: NarrationFacts): string {
   const [first, second] = facts.layers;
-  const pct = (l: Layer) => `${formatPercent(l.percent)} ${l.label.toLowerCase()}`;
+  const pct = (l: Layer) => `${formatShare(l.percent, l.precision)} ${l.label.toLowerCase()}`;
   let text = `It's only ${facts.product.kind}: ${pct(first)}${second ? ` and ${pct(second)}` : ""}.`;
   if (facts.twin?.kind === "promised" && facts.twin.promisedPercent < 50) {
-    text += ` The ${facts.twin.promisedIngredient.toLowerCase()} on the front? ${formatPercent(facts.twin.promisedPercent)}.`;
+    text += ` The ${facts.twin.promisedIngredient.toLowerCase()} on the front? ${formatShare(facts.twin.promisedPercent, facts.twin.promisedPrecision)}.`;
   }
   return text;
 }
